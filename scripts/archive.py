@@ -14,7 +14,16 @@ SIGN_TOOL = "gpg"
 SUITES = ("bionic", "focal", "jammy", "noble", "resolute")
 KEY = "storcli-archive-keyring.gpg"
 CATALOG = "releases.json"
-HOST_FILES = frozenset(("install.sh", "_headers", "404.html"))
+HOST_FILES = frozenset(("install.sh", "_headers", "_redirects", "404.html"))
+MAX_REDIRECTS = 2000
+# Pages combines headers from matching patterns, so keep cache rules disjoint.
+HOST_HEADERS = (
+    "/*\n  X-Content-Type-Options: nosniff\n"
+    + "".join(f"/{path}\n  Cache-Control: no-cache, must-revalidate, no-transform\n"
+              for path in ("dists/*", KEY, CATALOG, CATALOG + ".asc", "install.sh", "404.html"))
+    + "/pool/*\n  Cache-Control: public, max-age=31536000, immutable, no-transform\n"
+    "  Content-Disposition: attachment\n"
+).encode("ascii")
 POOL = "pool/main/s/storcli"
 INDEX = "main/binary-amd64"
 FIELDS = {"version", "upstream", "phase", "suites", "file", "sha256", "size", "date", "source_sha256"}
@@ -64,6 +73,24 @@ def validate(rows):
                 and len(suites) == len(set(suites)), "Invalid suite list")
         require(date.fromisoformat(r["date"]).isoformat() == r["date"], "Invalid release date")
     return sorted(rows, key=order, reverse=True)
+
+
+def download_redirects(rows):
+    """Derive exact download paths from the same releases as each APT index."""
+    # Only dotted numeric upstream versions and integer revisions pass validation.
+    # Their numeric tuple order matches dpkg, including revisions such as 2 and 10.
+    newest_first = validate(rows)
+    rules = []
+    for suite in SUITES:
+        eligible = [row for row in newest_first if suite in row["suites"]]
+        if not eligible:
+            continue
+        for name, row in [("latest", eligible[0])] + [(r["version"], r) for r in eligible]:
+            path = f"/downloads/{suite}/{name}"
+            for suffix in ("", "/"):
+                rules.append(f"{path}{suffix} /{row['file']} 302\n")
+        require(len(rules) <= MAX_REDIRECTS, "Exceeded the 2000 static redirect limit")
+    return "".join(rules).encode("ascii")
 
 
 def record(repo, row):
@@ -156,6 +183,9 @@ def verify(repo: Path, fingerprint: str, *, deployed=False):
         expected = {repo / KEY, repo / CATALOG, repo / (CATALOG + ".asc")}
         if deployed:
             expected.update(repo / name for name in HOST_FILES)
+            for name, content in (("_redirects", download_redirects(rows)), ("_headers", HOST_HEADERS)):
+                path = repo / name
+                require(path.is_file() and path.read_bytes() == content, f"Invalid deployment {name}")
         expected.update(repo / r["file"] for r in rows)
         for suite, packages in indices(repo, rows).items():
             base = repo / "dists" / suite

@@ -27,7 +27,7 @@ def catalog(path):
     require(isinstance(records,list) and records, 'Expected at least one catalog row')
     seen = set()
     for r in records:
-        require(isinstance(r,dict) and set(r)-{'tested'}=={'phase','version','sha256','date'},
+        require(isinstance(r,dict) and set(r)-{'tested','vendor_deb_sha256'}=={'phase','version','sha256','date'},
                 'Unexpected release fields')
         require(type(r['phase']) is int and 0 < r['phase'] < 10000
                 and re.fullmatch(vendor.V, r['version'])
@@ -35,10 +35,15 @@ def catalog(path):
                 and datetime.date.fromisoformat(r['date']).isoformat()==r['date'],
                 'Invalid release metadata')
         tested = r.get('tested', {})
+        if tested or 'vendor_deb_sha256' in r:
+            require(isinstance(r.get('vendor_deb_sha256'),str) and r['vendor_deb_sha256']!=r['sha256']
+                    and re.fullmatch('[0-9a-f]{64}',r['vendor_deb_sha256']),
+                    'Record the verified Broadcom .deb SHA256 before marking builds tested')
         require(isinstance(tested,dict), 'Invalid test results')
         for revision, result in tested.items():
             require(re.fullmatch('[1-9][0-9]{0,3}', revision)
                     and isinstance(result,dict) and set(result)=={'sha256','suites'}
+                    and result['sha256']!=r['vendor_deb_sha256']
                     and isinstance(result['sha256'],str) and re.fullmatch('[0-9a-f]{64}',result['sha256'])
                     and isinstance(result['suites'],list) and result['suites']
                     and all(s in GLIBC for s in result['suites'])
@@ -111,8 +116,12 @@ def inspect(archive_path, rows, work):
     require(record, 'Unknown ZIP digest. Check vendor source and update catalog.json first.')
     copy = work/'input.zip'
     copy.write_bytes(data)
-    ver,binary,_ = vendor.inspect_release(copy, work)
+    ver,binary,digest = vendor.inspect_release(copy, work)
     require(ver==record['version'], 'Signed package differs from the catalog version')
+    if 'vendor_deb_sha256' in record:
+        require(digest==record['vendor_deb_sha256'], 'Broadcom .deb SHA256 differs from the catalog')
+    else:
+        print('Verified Broadcom .deb SHA256',digest)
     return record,binary
 
 

@@ -100,10 +100,8 @@ def export(repo, destination, records, fingerprint, origin, *, deployment=False)
         shutil.copytree(repo, output, symlinks=True)
         require(archive.verify(output, fingerprint) == rows, 'Export verification failed')
         (output/'install.sh').write_bytes(render_installer(origin, output/archive.KEY))
-        (output/'_headers').write_text(
-            '/*\n  X-Content-Type-Options: nosniff\n'
-            '  Cache-Control: no-cache, must-revalidate, no-transform\n'
-            '/pool/*\n  Cache-Control: public, max-age=31536000, immutable, no-transform\n')
+        (output/'_headers').write_bytes(archive.HOST_HEADERS)
+        (output/'_redirects').write_bytes(archive.download_redirects(rows))
         (output/'404.html').write_text('<!doctype html><title>404</title>File unavailable.\n')
         require(archive.verify(output, fingerprint, deployed=True) == rows, 'Invalid deployment tree')
         if destination.exists():

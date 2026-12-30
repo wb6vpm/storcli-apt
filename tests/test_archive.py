@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+from fnmatch import fnmatchcase
 from pathlib import Path
 import tempfile
 import unittest
@@ -42,11 +43,51 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Unknown ZIP'):
                 publish.inspect(path, publish.catalog(ROOT/'catalog.json'), Path(tmp))
 
+    def test_reject_wrong_vendor_deb_hash(self):
+        with tempfile.TemporaryDirectory() as work, inputs(os.getenv('FIXTURE_GPG','gpg')) as (releases,_):
+            path, record = releases[0]
+            incorrect = dict(record, vendor_deb_sha256='0'*64)
+            with self.assertRaisesRegex(ValueError, r'Broadcom \.deb SHA256 differs'):
+                publish.inspect(path, [incorrect], Path(work))
+
     def test_abi(self):
         with patch.object(vendor,'command',return_value=b'GLIBC_2.35'):
             with self.assertRaisesRegex(ValueError,'GLIBC'):
                 publish.compatibility('program', ['focal'])
             self.assertIn('2.35',publish.compatibility('program',['jammy']))
+
+    def test_download_revisions_and_limit(self):
+        def row(revision):
+            version = f'007.3909.0000-{revision}'
+            return dict(upstream='007.3909.0000', version=version, phase=40, suites=['jammy'],
+                        file=f'{archive.POOL}/storcli_{version}_amd64.deb', size=100,
+                        sha256='a'*64, source_sha256='b'*64, date='2026-10-30')
+        rows = [row(2), row(10), row(1)]
+        rules = archive.download_redirects(rows).decode().splitlines()
+        self.assertIn(f"/downloads/jammy/latest/ /{row(10)['file']} 302", rules)
+        self.assertEqual(rules, archive.download_redirects(rows[::-1]).decode().splitlines())
+        with self.assertRaisesRegex(ValueError, 'duplicate version'):
+            archive.download_redirects([row(1), row(1)])
+        many = [row(r) for r in range(1, 1000)]
+        self.assertEqual(len(archive.download_redirects(many).splitlines()), 2000)
+        with self.assertRaisesRegex(ValueError, '2000'):
+            archive.download_redirects(many + [row(1000)])
+
+    def test_download_headers(self):
+        def matching_headers(path):
+            active = False
+            for line in archive.HOST_HEADERS.decode().splitlines():
+                if line.startswith('/'):
+                    active = fnmatchcase(path, line)
+                elif active:
+                    yield line.strip()
+        pool = list(matching_headers('/pool/main/s/storcli/storcli_007.3909.0000-1_amd64.deb'))
+        self.assertIn('Content-Disposition: attachment', pool)
+        self.assertEqual([h for h in pool if h.startswith('Cache-Control:')],
+                         ['Cache-Control: public, max-age=31536000, immutable, no-transform'])
+        for path in ('/install.sh', '/dists/jammy/InRelease', '/releases.json', '/'+archive.KEY):
+            self.assertIn('Cache-Control: no-cache, must-revalidate, no-transform',
+                          matching_headers(path))
 
     def test_publish_verify_and_export(self):
         with tempfile.TemporaryDirectory() as tmp, inputs(os.getenv('FIXTURE_GPG','gpg')) as (releases,fp):
@@ -122,9 +163,30 @@ class ArchiveTests(unittest.TestCase):
         public = checkout/'public'
         self.assertEqual(archive.verify(public,fp,deployed=True),rows)
         self.assertEqual((public/'install.sh').read_bytes(),render_installer(ORIGIN,public/archive.KEY))
+        latest, older = rows
+        routes = public/'_redirects'
+        actual = routes.read_text().splitlines()
+        # Only Jammy has the newer release. Other suites must have no aliases.
+        expected = [f"/downloads/{suite}/{name}{slash} /{row['file']} 302"
+                    for suite, name, row in [('bionic', 'latest', older),
+                                             ('bionic', older['version'], older),
+                                             ('jammy', 'latest', latest),
+                                             ('jammy', older['version'], older),
+                                             ('jammy', latest['version'], latest)]
+                    for slash in ('', '/')]
+        self.assertCountEqual(actual, expected)
+        for name, altered in [('_redirects', routes.read_bytes().replace(
+                older['file'].encode(), latest['file'].encode(), 1)),
+                ('_headers', b'/*\n  Cache-Control: public\n')]:
+            original = (public/name).read_bytes()
+            (public/name).write_bytes(altered)
+            with self.assertRaisesRegex(ValueError, name):
+                archive.verify(public,fp,deployed=True)
+            (public/name).write_bytes(original)
         with self.assertRaisesRegex(ValueError,'Unexpected file'):
             archive.verify(public,fp)
         self.assertEqual(restore(checkout,root/'restored',records,fp),rows)
+        self.assertFalse((root/'restored/_redirects').exists())
         self.assertEqual(archive.verify(root/'restored',fp),rows)
         with self.assertRaisesRegex(ValueError,'already exists'):
             restore(checkout,root/'restored',records,fp)

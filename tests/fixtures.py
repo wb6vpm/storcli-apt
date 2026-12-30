@@ -49,7 +49,8 @@ def fake_zip(temp, row, tool, fp, pubkey):
         zipfile_handle.write(temp/name,'test/Ubuntu/'+name)
         zipfile_handle.writestr('test/Ubuntu/pubKey.asc',pubkey)
         zipfile_handle.writestr('test/Ubuntu/'+name+'.sig',signature)
-    return path,dict(row,sha256=vendor.sha(path.read_bytes()))
+    return path,dict(row,sha256=vendor.sha(path.read_bytes()),
+                     vendor_deb_sha256=vendor.sha((temp/name).read_bytes()))
 
 
 @contextlib.contextmanager

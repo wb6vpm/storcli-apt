@@ -22,6 +22,8 @@ Obtain the classic StorCLI ZIP directly from [Broadcom](https://www.broadcom.com
 
 In a separate disposable checkout, use the publisher command below with a throwaway key and the suites under test. Repeat the [compatibility checks](COMPATIBILITY.md) against that isolated feed, including a read-only query on representative hardware. Keep the disposable key and test archive out of production.
 
+Record the SHA-256 of the original Ubuntu `_all.deb` in `vendor_deb_sha256`. On first inspection of a new upstream ZIP, the publisher prints this digest after verifying the pinned Broadcom signature. Subsequent builds check it before repackaging. The ZIP digest, original package digest and each rebuilt package digest cover different bytes.
+
 Under the matching source record in `catalog.json`, add a `tested` entry keyed by the packaging revision as a string. Record the tested package SHA256 from `repository/releases.json` and list only successful suites. Review and commit catalog changes in the publisher. Export checks the exact package digest and every selected suite. If the build differs, compare tools and files and retest the resulting bytes.
 
 ## Restore the previous release
@@ -73,9 +75,15 @@ Check all five detached signatures, inline signatures, public key, package pool,
 
 When ready to serve the files publicly, connect a dedicated Cloudflare Pages project to the private `storcli-apt-repo` repository. Set the production branch to `main` and the output directory to `public`. Leave the build command empty and turn off preview deployments. A private Git repository does not make deployed files private.
 
-After review, commit the staged deployment in `storcli-apt-repo` and push it separately through the protected branch. Serve the snapshot at the root of the APT origin. Preserve exact bytes, avoid redirects and HTML challenges, revalidate release metadata and cache immutable pool files. A client mid-deploy may need to repeat `apt update` if a previous by-hash URL disappears.
+After review, commit the staged deployment in `storcli-apt-repo` and push it separately through the protected branch. Serve the snapshot at the root of the APT origin. Preserve exact bytes, keep APT paths free of redirects and HTML challenges, revalidate release metadata and cache immutable pool files. A client mid-deploy may need to repeat `apt update` if a previous by-hash URL disappears.
 
 Check the signing fingerprint and key digest through an independent channel. Test the HTTPS installation on a clean Ubuntu client. On an existing test client, run `apt update`, `apt-cache policy storcli` and `apt-cache madison storcli`. Verify the installed program version and a subsequent upgrade before promoting the guide.
+
+## Check standalone downloads
+
+Each export derives `public/_redirects` from signed releases and verifies it before a guide import or restore. Each eligible suite gets a rolling `/downloads/SUITE/latest/` and fixed `/downloads/SUITE/VERSION/` path, with and without a trailing slash. Both redirect directly to a package under `/pool/`. Use the exact version in the guide so the checksum continues to match after a new release.
+
+Check a rolling path and an exact path with `curl -sSIL`. Verify the target filename, attachment header and downloaded SHA-256 against the matching signed release entry. Unsupported combinations must return 404. Cloudflare Pages accepts 2,000 static rules. Export stops at the limit rather than dropping entries.
 
 ## Refresh the guide
 

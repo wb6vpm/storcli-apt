@@ -15,7 +15,8 @@
           "resolute"
         ]
       }
-    }
+    },
+    "vendor_deb_sha256": "a611161037d76ffffb3d679fdb8483c7ad644228ad4f7046e78c9f9bc12fe58d"
   },
   {
     "phase": 39,
@@ -33,7 +34,8 @@
           "resolute"
         ]
       }
-    }
+    },
+    "vendor_deb_sha256": "ba4ad74981396d496f56f7efad7028339cbfa91178eeccd9a56d34d6dfafa46b"
   },
   {
     "phase": 38,
@@ -51,7 +53,8 @@
           "resolute"
         ]
       }
-    }
+    },
+    "vendor_deb_sha256": "5ddf6651e683b95577b42bbb89e28177fa76053e854f3b12a295ec350c16e685"
   },
   {
     "phase": 37,
@@ -69,6 +72,7 @@
           "resolute"
         ]
       }
-    }
+    },
+    "vendor_deb_sha256": "267e54f28307dcb8dc239368577712970d05ae796af4c3b01d90e180f31c311c"
   }
 ]
