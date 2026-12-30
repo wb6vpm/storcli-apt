@@ -1,5 +1,7 @@
 #!/bin/bash
 # StorCLI APT bootstrap. Generated from scripts/install.sh by the publisher.
+# StorCLI APT is provided "as is" without warranty to the extent permitted by law.
+# Check your backups before use. See the project README for the full notice.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
 umask 022

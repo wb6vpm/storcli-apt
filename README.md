@@ -4,6 +4,14 @@ A maintainer builds the classic StorCLI 007.x package once and publishes a signe
 
 **Private review 0.3.0.** This checkout contains the publisher and tests. The production package pool, keys and URL are pending. There is no public feed to add yet.
 
+## No warranty
+
+To the extent permitted by law, the maintainers provide StorCLI APT, including its repository, packages, installer and documentation, "as is" without any express or implied warranty. This includes warranties of merchantability, fitness for a particular purpose and noninfringement.
+
+We cannot guarantee compatibility with your controller or firmware, uninterrupted service or protection against data loss. Check your backups and test changes before using them on a production system.
+
+Broadcom's license and any warranties it provides for StorCLI are separate. This notice does not limit any rights that cannot be waived under applicable law.
+
 ## One-command installation
 
 The [installer source](scripts/install.sh) is the Bash template. The website renders the install command, serves the complete rendered script for inspection and shows its digest. The package host independently renders the identical file. The launch command downloads a temporary file with Ubuntu's apt-helper, checks its SHA256 and runs it with Bash. No Git checkout, curl or permanent client helper is needed.
