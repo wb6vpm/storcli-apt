@@ -12,9 +12,78 @@ Use clean, up-to-date checkouts in adjacent directories on a trusted amd64 machi
 
 Pass the deployment checkout root containing the tracked `.storcli-apt-repo` marker to `--restore` and `--deployment`. Keep the marker outside `public/`.
 
-Keep the private signing key and backups outside all three checkouts and hosting environments. For example, run `gpg --full-generate-key` to create a dedicated passphrase-protected RSA signing key of at least 3072 bits. Verify the full primary fingerprint independently. Plan renewal before expiry. The publisher rejects silent key replacement.
-
 Protect the release branches. Review changes to the verifier, vendor trust anchors and catalog. Run the fixture tests on each change and confirm publication terms before public distribution.
+
+## Create the production signing key
+
+Do this once on the trusted Ubuntu machine you will use for releases. Work as the regular user who will run the publisher. The examples assume Bash and GnuPG 2. Install the Ubuntu packages `gnupg` and `pinentry-curses` if needed. Keep the signing key out of Git, Cloudflare, the web server and chat.
+
+### Check for an existing key
+
+~~~bash
+umask 077
+export GPG_TTY="$(tty)"
+gpg --version
+gpg --list-secret-keys --fingerprint 'maintainer@storcli-apt.org'
+~~~
+
+If you already have the project's signing key, skip generation. On a fresh machine, a missing key is expected. If an existing feed has been published, recover its key from the backup before continuing.
+
+### Generate a new key for the first release
+
+~~~bash
+gpg --quick-generate-key 'StorCLI APT <maintainer@storcli-apt.org>' rsa4096 sign 2y
+gpg --list-secret-keys --fingerprint 'maintainer@storcli-apt.org'
+~~~
+
+Use a strong, unique passphrase in the GnuPG prompt and store it in your password manager. Look for the `sec` entry for that email address. Copy the full 40-character primary fingerprint, with no spaces. Record the expiration date and plan a rollover well in advance. The publisher pins the exported key bytes, so even extending the key's expiration needs a coordinated release.
+
+### Check the fingerprint and test signing
+
+~~~bash
+read -r -p 'Full primary fingerprint without spaces ' STORCLI_FINGERPRINT
+export STORCLI_FINGERPRINT
+export STORCLI_ORIGIN=https://repo.storcli-apt.org
+(
+    set -eu
+    [[ "$STORCLI_FINGERPRINT" =~ ^[0-9A-F]{40}$ ]]
+    gpg --list-secret-keys --fingerprint "$STORCLI_FINGERPRINT"
+    work=$(mktemp -d)
+    trap 'rm -f "$work/probe" "$work/probe.asc" && rmdir "$work"' EXIT
+    printf '%s\n' 'StorCLI APT signing test' > "$work/probe"
+    gpg --no-options --local-user "$STORCLI_FINGERPRINT" --digest-algo SHA256 \
+        --armor --detach-sign "$work/probe"
+    gpg --verify "$work/probe.asc" "$work/probe"
+)
+~~~
+
+Check that GnuPG reports a good signature for the intended key. Nothing in this test publishes a package.
+
+### Back up the key before you publish
+
+Mount an encrypted removable drive. Enter its actual mount point below. The example creates a new backup directory and stops if the drive is missing or a backup with that name already exists.
+
+~~~bash
+(
+    set -eu
+    umask 077
+    [[ "${STORCLI_FINGERPRINT:-}" =~ ^[0-9A-F]{40}$ ]]
+    read -r -p 'Mounted encrypted drive path ' drive
+    mountpoint -q -- "$drive"
+    backup="$drive/storcli-apt-$STORCLI_FINGERPRINT"
+    mkdir -m 700 -- "$backup"
+    gpg --armor --output "$backup/signing-key.asc" --export-secret-keys "$STORCLI_FINGERPRINT"
+    test -s "$backup/signing-key.asc"
+    cp -- "$(gpgconf --list-dirs homedir)/openpgp-revocs.d/$STORCLI_FINGERPRINT.rev" "$backup/"
+    test -s "$backup/$STORCLI_FINGERPRINT.rev"
+    printf '%s\n' "$STORCLI_FINGERPRINT" > "$backup/fingerprint.txt"
+    printf 'Backup written to %s\n' "$backup"
+)
+~~~
+
+Verify you can recover the key in a separate trusted environment, then unmount the drive and keep it offline. Keep the revocation certificate private. Don't import it into your active keyring unless you intend to revoke the key. Only the primary fingerprint and public key are meant to be shared. The publisher exports the public key automatically.
+
+See the GnuPG manual for [key generation](https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html), [terminal setup](https://www.gnupg.org/documentation/manuals/gnupg/Invoking-GPG_002dAGENT.html), and [signing and backup commands](https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html).
 
 ## Qualify a new build
 
@@ -49,14 +118,14 @@ Restore never overwrites existing staging. If `repository/` already exists, conf
 
 ## Stage and export
 
-Unlock the production signing key locally if necessary. This example stages one approved build for Jammy.
+Unlock the production signing key locally if necessary. For the first production release of P37 through P40, use revision 2. The previous private builds had a placeholder maintainer address. Run the command below once per ZIP, with all five tested suites.
 
 ~~~bash
 read -r -p 'Absolute path of reviewed vendor ZIP ' input_zip
-python3 scripts/publish.py "$input_zip" --fingerprint "$STORCLI_FINGERPRINT" --suites jammy
+python3 scripts/publish.py "$input_zip" --fingerprint "$STORCLI_FINGERPRINT" --revision 2 --suites bionic focal jammy noble resolute
 ~~~
 
-Use `--suites bionic focal jammy noble resolute` only when all five qualify. Repeat for each ZIP. The first revision defaults to 1. For packaging changes or newly qualified suites, increment `--revision` and list every intended suite for that revision. Published versions are immutable.
+For future releases, include only the suites that qualify. A new upstream version defaults to revision 1. For packaging changes or newly qualified suites, increment `--revision` and list every intended suite for that revision. Published versions are immutable.
 
 The publisher verifies the ZIP digest, pinned vendor key, detached signature, package identity and executable requirements. It repackages only the signed program, omitting vendor control scripts and the malformed `Provides` field. It checks the resulting package, key, catalog, indices and signatures before replacing local staging.
 

@@ -2,7 +2,13 @@
 
 A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Private review 0.6.1.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
+**Private review 0.6.2.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
+
+## Contact
+
+- For installation help, email [support@storcli-apt.org](mailto:support@storcli-apt.org). Include the Ubuntu release, StorCLI version and error message.
+- For packaging and repository questions, email [maintainer@storcli-apt.org](mailto:maintainer@storcli-apt.org).
+- Report vulnerabilities privately to [security@storcli-apt.org](mailto:security@storcli-apt.org). See [SECURITY.md](SECURITY.md) before sharing logs.
 
 ## No warranty
 
@@ -21,7 +27,7 @@ The script in this source tree has unfilled placeholders and stops before making
 ~~~sh
 bash install.sh --latest
 bash install.sh --latest --hold
-bash install.sh --version 007.3603.0000.0000-1 --hold
+bash install.sh --version 007.3603.0000.0000-2 --hold
 bash install.sh --suite jammy --latest
 ~~~
 
@@ -31,7 +37,7 @@ Omit the suite to auto-detect Ubuntu. An explicit suite must match the server. S
 
 ## Standalone downloads
 
-After launch, browse [StorCLI releases](https://repo.storcli-apt.org/) on the package server. Choose your Ubuntu release and use **Download .deb** to fetch a specific build. This leaves APT sources unchanged. For scripted downloads, use the suite codename and either the full version or `latest`. For example, the Jammy paths are `/downloads/jammy/007.3909.0000-1/` and `/downloads/jammy/latest/` on the APT host. Follow the HTTP redirect to the immutable filename. Publishing updates the release list and the latest target together. To install through APT, follow the link beside a version to open the guide with that package and Ubuntu release selected.
+After launch, browse [StorCLI releases](https://repo.storcli-apt.org/) on the package server. Choose your Ubuntu release and use **Download .deb** to fetch a specific build. This leaves APT sources unchanged. For scripted downloads, use the suite codename and either the full version or `latest`. For example, the Jammy paths are `/downloads/jammy/007.3909.0000-2/` and `/downloads/jammy/latest/` on the APT host. Follow the HTTP redirect to the immutable filename. Publishing updates the release list and the latest target together. To install through APT, follow the link beside a version to open the guide with that package and Ubuntu release selected.
 
 Compare the downloaded file with the **Download SHA-256** for that version. The **Broadcom SHA-256** covers the original, signature-verified Ubuntu `_all.deb` in the vendor ZIP. The project retains the executable but rebuilds package metadata and adds the symlink, so the two files have different digests.
 

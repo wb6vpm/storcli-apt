@@ -17,6 +17,15 @@ class ArchiveTests(unittest.TestCase):
     def test_repository_page(self):
         subprocess.run(['node', ROOT/'tests/releases.js'], check=True, cwd=ROOT)
 
+    def test_project_contacts(self):
+        policy = (ROOT/'SECURITY.md').read_text()
+        page = (ROOT/'web/index.html').read_text()
+        for user in ('maintainer', 'support', 'security'):
+            contact = 'mailto:' + user + '@storcli-apt.org'
+            self.assertIn(contact, policy)
+            if user != 'maintainer':
+                self.assertIn(contact, page)
+
     def test_installer(self):
         installer = ROOT/'scripts/install.sh'
         subprocess.run(['bash','-n',installer],check=True)
@@ -102,6 +111,8 @@ class ArchiveTests(unittest.TestCase):
             first, second = releases
             records = [r for _,r in releases]
             r1 = publish.publish(repo,first[0],records,['bionic','jammy'],1,fp)
+            self.assertIn(b'Maintainer: StorCLI APT <maintainer@storcli-apt.org>\n',
+                          archive.indices(repo,[r1])['jammy'])
             shutil.copytree(repo,root/'older')
             with self.assertRaisesRegex(ValueError,'Immutable'):
                 publish.publish(repo,first[0],records,['bionic'],1,fp)

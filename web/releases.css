@@ -1,3 +1,4 @@
+a[href^="mailto:"] { overflow-wrap: anywhere; }
 :root {
   --fg:#111d37;
   --text:#4a5b75;

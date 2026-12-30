@@ -4,14 +4,14 @@ Classic StorCLI 007.x, Ubuntu amd64, component main. The installer selects by OS
 
 ## Real package tests on December 30, 2026
 
-We checked the SHA256 digest of each Broadcom ZIP and verified the detached signature of the Ubuntu package against the pinned vendor key. We then rebuilt each amd64 package and tested it with a disposable APT signing key. Each cell records a clean installation, executable SHA256 comparison with the vendor payload, symlink and mode check, an unprivileged `storcli64 -v` returning the expected version, and package removal.
+We checked the SHA256 digest of each Broadcom ZIP and verified the detached signature of the Ubuntu package against the pinned vendor key. We then rebuilt each amd64 package and tested it with a disposable APT signing key. Revision 2 sets the package maintainer to `StorCLI APT <maintainer@storcli-apt.org>`. It replaces the private revision 1 candidates. We verified that the executable in every new build is byte-identical to the corresponding original and previous build. Each cell records a clean installation, installed maintainer check, executable SHA256 comparison with the vendor payload, symlink and mode check, an unprivileged `storcli64 -v` returning the expected version, and package removal.
 
 | Package | 18.04.5 | 20.04.5 | 22.04.5 | 24.04.4 | 26.04.1 |
 | --- | --- | --- | --- | --- | --- |
-| P40 `007.3909.0000-1` | Pass | Pass | Pass | Pass | Pass |
-| P39 `007.3811.0000-1` | Pass | Pass | Pass | Pass | Pass |
-| P38 `007.3703.0000.0000-1` | Pass | Pass | Pass | Pass | Pass |
-| P37 `007.3603.0000.0000-1` | Pass | Pass | Pass | Pass | Pass |
+| P40 `007.3909.0000-2` | Pass | Pass | Pass | Pass | Pass |
+| P39 `007.3811.0000-2` | Pass | Pass | Pass | Pass | Pass |
+| P38 `007.3703.0000.0000-2` | Pass | Pass | Pass | Pass | Pass |
+| P37 `007.3603.0000.0000-2` | Pass | Pass | Pass | Pass | Pass |
 
 All five Ubuntu Base environments rejected an incorrect suite and an absent version. Each listed all four packages, selected P40 as latest, rolled back to P37, kept P37 while held, rejected an attempt to overwrite that hold and upgraded to P40 after release. APT logged a harmless ownership warning for its terminal log in the isolated user namespace. The package database audit passed.
 

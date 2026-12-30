@@ -86,7 +86,7 @@ def package(repo, scratch, binary, version, suites):
     (tree/'DEBIAN').mkdir()
     (tree/'DEBIAN/control').write_text(
         f'Package: storcli\nVersion: {version}\nArchitecture: amd64\nSection: admin\n'
-        'Priority: optional\nMaintainer: StorCLI APT maintainers <root@localhost>\n'
+        'Priority: optional\nMaintainer: StorCLI APT <maintainer@storcli-apt.org>\n'
         f'Depends: {deps}\nInstalled-Size: {(len(binary)+1023)//1024+16}\n'
         'Description: Broadcom StorCLI command-line utility for MegaRAID controllers\n')
     for child in (tree, *tree.rglob('*')):

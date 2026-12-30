@@ -5,8 +5,8 @@
     "date": "2026-10-30",
     "sha256": "5152a2360b0d885770158d0f57bbcb40d047af30a9815bd23063555cdc09e414",
     "tested": {
-      "1": {
-        "sha256": "62f32cdd8539e62b65c2a0e56cdca0e028d5d13dc5168c429e2ce474e66323db",
+      "2": {
+        "sha256": "68b533d1216c67e0244279d547188e397e9999d794eb9cbce29a99c96f2af6a9",
         "suites": [
           "bionic",
           "focal",
@@ -24,8 +24,8 @@
     "date": "2026-07-22",
     "sha256": "8487c1d099b451b2045e0d615cb081cba354891ee663cb30b621f2f51c94a40d",
     "tested": {
-      "1": {
-        "sha256": "ddc49edf2f1bde0cc9880b83e6cbf5e135ab340bdd155d4861f91a733fc22358",
+      "2": {
+        "sha256": "7703dd3df18a494d28b156140972229050176da414a7173c0fe6c3cbb52b8dab",
         "suites": [
           "bionic",
           "focal",
@@ -43,8 +43,8 @@
     "date": "2026-01-20",
     "sha256": "d0f6065d3ed2993d64eaa1df274f08c624d4dc61bcdd802a1afdb552f0b6b511",
     "tested": {
-      "1": {
-        "sha256": "3eb9ad6bdde589f01ab81fbda0857a02824ecd49efa7a6b0cc05ad56cc306a74",
+      "2": {
+        "sha256": "236ff2b92b254b6f262ba06c671702f20b56aa67dae0fba93f05e0b157f68448",
         "suites": [
           "bionic",
           "focal",
@@ -62,8 +62,8 @@
     "date": "2025-10-30",
     "sha256": "aa864c1055eb1488368593f72c0d064177fc53bd5857e4ac126a2b5a1784b754",
     "tested": {
-      "1": {
-        "sha256": "922336905c28d558455ede58ba3bacadc7f2a1accf3a8d03fa79510816111587",
+      "2": {
+        "sha256": "2159773aa8ed08f9f7a4aa38c70897fffe9248ce854dc91608eb9084e062e798",
         "suites": [
           "bionic",
           "focal",

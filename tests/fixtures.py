@@ -38,7 +38,7 @@ def fake_zip(temp, row, tool, fp, pubkey):
     exe.chmod(0o775)
     (folder/'DEBIAN').mkdir()
     (folder/'DEBIAN/control').write_text('Package: storcli\nVersion: '+row['version']+
-        '\nArchitecture: all\nDescription: Synthetic test\nMaintainer: Test <root@localhost>\n')
+        '\nArchitecture: all\nDescription: Synthetic test\nMaintainer: Test <fixture@example.invalid>\n')
     (folder/'DEBIAN/preinst').write_text('#!/bin/sh\nexit 99\n')
     (folder/'DEBIAN/preinst').chmod(0o755)
     sp.run(['dpkg-deb','--root-owner-group','-Zxz','--build',folder,temp/name],check=True)
