@@ -2,7 +2,17 @@
 
 A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Private review 0.6.4.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
+**Publisher 0.6.5** | [Installation guide](https://storcli-apt.org/) | [Releases](https://repo.storcli-apt.org/)
+
+The initial signed release contains P37 through P40 for Ubuntu 18.04, 20.04, 22.04, 24.04 and 26.04 on amd64. See the [test matrix](docs/COMPATIBILITY.md) for the scope of testing. Check Broadcom's release notes for your controller and firmware.
+
+The StorCLI APT signing key is `StorCLI APT <maintainer@storcli-apt.org>`. Check its full fingerprint before trusting the repository.
+
+```text
+30EC 49B5 C4DC 5D71 D2C4  21CC 3845 E5C2 79E4 00AB
+```
+
+The [public key](https://repo.storcli-apt.org/storcli-archive-keyring.gpg) has SHA-256 `888e861aa4213c348dc79611cd673d683dcac03e327875b4c2025f51755e9fb1`.
 
 ## Contact
 
@@ -20,9 +30,9 @@ Broadcom's license and any warranties it provides for StorCLI are separate. This
 
 ## One-command installation
 
-The [installer source](scripts/install.sh) is the Bash template. The website renders the install command, serves the complete rendered script for inspection and shows its digest. The package host independently renders the identical file. The launch command downloads a temporary file with Ubuntu's apt-helper, checks its SHA256 and runs it with Bash. No Git checkout, curl or permanent client helper is needed.
+The [installer source](scripts/install.sh) is the Bash template. The website renders the install command, serves the complete rendered script for inspection and shows its digest. The package host independently renders the identical file. The install command downloads a temporary file with Ubuntu's apt-helper, checks its SHA256 and runs it with Bash. No Git checkout, curl or permanent client helper is needed.
 
-The script in this source tree has unfilled placeholders and stops before making changes. The private preview is deliberately inert. Only the verified production export can be installed. The following examples show the flags for a downloaded and verified release script.
+The script in this source tree has unfilled placeholders and stops before making changes. Only the verified production export can be installed. The following examples show the flags for a downloaded and verified release script.
 
 ~~~sh
 bash install.sh --latest
@@ -37,11 +47,13 @@ Omit the suite to auto-detect Ubuntu. An explicit suite must match the server. S
 
 ## Standalone downloads
 
-After launch, browse [StorCLI releases](https://repo.storcli-apt.org/) on the package server. Choose your Ubuntu release and use **Download .deb** to fetch a specific build. This leaves APT sources unchanged. For scripted downloads, use the suite codename and either the full version or `latest`. For example, the Jammy paths are `/downloads/jammy/007.3909.0000-2/` and `/downloads/jammy/latest/` on the APT host. Follow the HTTP redirect to the immutable filename. Publishing updates the release list and the latest target together. To install through APT, follow the link beside a version to open the guide with that package and Ubuntu release selected.
+Browse [StorCLI releases](https://repo.storcli-apt.org/) on the package server. Choose your Ubuntu release and use **Download .deb** to fetch a specific build. This leaves APT sources unchanged. For scripted downloads, use the suite codename and either the full version or `latest`. For example, the Jammy paths are `/downloads/jammy/007.3909.0000-2/` and `/downloads/jammy/latest/` on the APT host. Follow the HTTP redirect to the immutable filename. Publishing updates the release list and the latest target together. To install through APT, follow the link beside a version to open the guide with that package and Ubuntu release selected.
 
 Compare the downloaded file with the **Download SHA-256** for that version. The **Broadcom SHA-256** covers the original, signature-verified Ubuntu `_all.deb` in the vendor ZIP. The project rebuilds package metadata and adds a symlink, so the two files have different digests.
 
-Choose **Download original ZIP** for the unmodified file on our archive or **Broadcom** for the same file from the vendor. We also publish [ZIP checksums](https://archive.storcli-apt.org/SHA256SUMS). Expand **Verify authenticity** to see all four SHA-256 values and the exact Bash commands for that version. They verify the original ZIP, the original signed Ubuntu package, the rebuilt download and the executable shared by both packages. The commands pin the public key and signer and compare both copies of `storcli64` without running them. Broadcom's signature covers the original Ubuntu package only. Our project calculates these hashes. Verify the vendor signing fingerprint independently when establishing trust.
+Choose **Download original ZIP** for the unmodified file from the package server or **Broadcom** for the same file from the vendor. The package server also provides [ZIP checksums](https://repo.storcli-apt.org/originals/SHA256SUMS). For example, the original P40 file is at [STORCLI_SAS3.5_P40.zip](https://repo.storcli-apt.org/originals/STORCLI_SAS3.5_P40.zip).
+
+Expand **Verify authenticity** to see all four SHA-256 values and the exact Bash commands for that version. They verify the original ZIP, the original signed Ubuntu package, the rebuilt download and the executable shared by both packages. The commands pin the public key and signer and compare both copies of `storcli64` without running them. Broadcom's signature covers the original Ubuntu package only. Our project calculates these hashes. Verify the vendor signing fingerprint independently when establishing trust.
 
 ## On a client
 

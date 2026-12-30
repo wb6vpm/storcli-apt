@@ -9,6 +9,8 @@ const asset = name => fs.readFileSync(path.join(__dirname, '..', 'web', name), '
 const html = asset('index.html');
 const script = new vm.Script(asset('releases.js'), {filename: 'web/releases.js'});
 const origin = 'https://repo.storcli-apt.org';
+const originals = origin + '/originals/';
+const previewOriginals = 'https://archive.storcli-apt.org/';
 const guide = 'https://storcli-apt.org/';
 const systems = {'18.04':'bionic', '20.04':'focal', '22.04':'jammy', '24.04':'noble', '26.04':'resolute'};
 const old = {upstream:'007.3603.0000.0000', version:'007.3603.0000.0000-1', phase:37, source_sha256:'3'.repeat(64), executable_sha256:'5'.repeat(64),
@@ -43,6 +45,7 @@ class Element {
 
 function page(data, search = '') {
   const dom = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m => [m[1], new Element()]));
+  dom.zipChecksums.href = html.match(/id="zipChecksums" href="([^"]+)"/)[1];
   dom.latestUrl.append(new Element());
   const create = () => new Element();
   const document = {getElementById:id => dom[id], createElement:create, createElementNS:create,
@@ -63,13 +66,14 @@ async function assertCopy(ui, button, text) {
   assert.deepEqual(ui.copied, [text]);
 }
 
-function checkZipLinks(actions, phase, archived) {
+function checkZipLinks(actions, phase, archived, base = originals) {
   const zip = 'STORCLI_SAS3.5_P' + phase + '.zip';
   const links = actions.children[1].children;
   assert.equal(links.length, archived ? 2 : 1);
   assert.equal(links[0].text, 'Download original ZIP');
   if (archived) {
-    assert.equal(links[0].href, 'https://archive.storcli-apt.org/' + zip);
+    assert.equal(links[0].href, base + zip);
+    assert.equal(links[0].title, zip + ' from ' + new URL(base).host);
     assert.equal(links[0].download, zip);
     assert(links[0]['aria-label'].includes('P' + phase + ' from the StorCLI APT archive'));
     assert.equal(links[1].text, 'Broadcom');
@@ -152,6 +156,7 @@ async function check(ui, suite, expected) {
 }
 
 async function test() {
+  assert(!html.includes(previewOriginals));
   for (const phase of [36, 37, 38, 39, 40, 41, 100]) {
     const archived = [37, 38, 39, 40].includes(phase);
     const {versionsList} = page({...catalog, rows:[{...newer, phase}]});
@@ -168,6 +173,7 @@ async function test() {
   }
   const ui = page(catalog);
   assert(ui.preview.hidden);
+  assert.equal(ui.zipChecksums.href, originals + 'SHA256SUMS');
   await check(ui, null, [revised, newer, old]);
   assert.match(ui.versionsList.children[0].children[0].text, /Ubuntu 24\.04/);
   ui.showHashes.checked = true;
@@ -189,7 +195,8 @@ async function test() {
     assert.equal(preview.latest.hidden, !attached);
     const actions = preview.versionsList.children[0].children[5];
     const [select, download] = actions.children[0].children;
-    checkZipLinks(actions, newer.phase, true);
+    assert.equal(preview.zipChecksums.href, previewOriginals + 'SHA256SUMS');
+    checkZipLinks(actions, newer.phase, true, previewOriginals);
     assert.equal(select.href, 'https://preview.example/?suite=jammy&version=' + newer.version + '#install');
     if (attached) {
       const local = '../preview-packages/' + filename(newer);

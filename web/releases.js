@@ -107,6 +107,10 @@ STORCLI_VERIFY`;
 
 // Add a phase only after checking the public archive copy against catalog.json.
 const archivedPhases = new Set([37, 38, 39, 40]);
+// The private guide preview runs without the repository's /originals/ route.
+const originals = new URL(window.repository?.preview
+  ? 'https://archive.storcli-apt.org/'
+  : 'https://repo.storcli-apt.org/originals/');
 
 function addZipLinks(cell, phase, zip) {
   const upstream = 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
@@ -115,10 +119,10 @@ function addZipLinks(cell, phase, zip) {
   const archived = archivedPhases.has(phase);
   if (archived) {
     const archive = add(links, 'a', 'Download original ZIP', 'download-zip');
-    archive.href = 'https://archive.storcli-apt.org/' + zip;
+    archive.href = new URL(zip, originals).href;
     archive.download = zip;
     archive.rel = 'noreferrer';
-    archive.title = zip + ' from archive.storcli-apt.org';
+    archive.title = zip + ' from ' + originals.host;
     archive.setAttribute('aria-label', 'Download original ZIP for P' + phase + ' from the StorCLI APT archive');
   }
   const vendor = add(links, 'a', archived ? 'Broadcom' : 'Download original ZIP', 'vendor-link');
@@ -221,6 +225,7 @@ function start({rows, systems, origin, guide, preview, previewPackages}) {
   el('docs').href = guideURL.href + '#docs';
   el('preview').hidden = !preview;
   if (preview) {
+    el('zipChecksums').href = new URL('SHA256SUMS', originals).href;
     el('state').textContent = previewPackages
       ? 'The .deb downloads are test builds. The public APT repository is offline.'
       : 'The .deb downloads and APT installation are unavailable in this preview.';

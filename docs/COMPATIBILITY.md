@@ -15,7 +15,9 @@ We checked the SHA256 digest of each Broadcom ZIP and verified the detached sign
 
 All five Ubuntu Base environments rejected an incorrect suite and an absent version. Each listed all four packages, selected P40 as latest, rolled back to P37, kept P37 while held, rejected an attempt to overwrite that hold and upgraded to P40 after release. APT logged a harmless ownership warning for its terminal log in the isolated user namespace. The package database audit passed.
 
-These tests used local file transport and Ubuntu userspaces on a shared kernel. They establish software compatibility on those userspaces. They do not exercise the hosted HTTPS path, a production key, a native kernel driver, controller or firmware. Run a read-only hardware check before promoting a build. Check the controller and firmware support in Broadcom's release notes.
+We also checked the production-signed release using the original public key and an isolated HTTPS server. All five Ubuntu environments accepted the signed indexes and selected P40. All 20 exact-version installs passed. We verified package hashes, downgrade, hold, release and upgrade behavior. The same indexes were rejected when APT received an unrelated key.
+
+The tests used Ubuntu userspaces on a shared kernel. They cover software installation and package management. The isolated HTTPS tests do not exercise public DNS or Cloudflare. We have not tested a physical RAID controller or firmware in these environments. Check the controller and firmware support in Broadcom's release notes.
 
 In `catalog.json`, each source ZIP may have a `tested` map keyed by packaging revision. Record the tested .deb SHA256 and only the suites that passed. A new version, changed binary, or new revision has no implicit eligibility. The live guide uses the subset included in the signed release.
 

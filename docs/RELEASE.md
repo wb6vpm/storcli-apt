@@ -7,7 +7,7 @@ Use clean, up-to-date checkouts in adjacent directories on a trusted amd64 machi
 | Checkout | Contents and destination |
 | --- | --- |
 | `wb6vpm/storcli-apt` | Publisher source, tests and reviewed catalog intended for public access. Keep binaries out of Git. The ignored `repository/` holds local staging and `dist/` holds optional local exports. |
-| `wb6vpm/storcli-apt-repo` | Private deployment history. Only `public/` goes to https://repo.storcli-apt.org, including the release browser, signed archive, public key and rendered installer. |
+| `wb6vpm/storcli-apt-repo` | Private deployment history. The `public/` directory contains the release browser, signed archive, public key and rendered installer. A Pages Function serves original ZIPs under `/originals/` on https://repo.storcli-apt.org. |
 | `wb6vpm/storcli-apt-website` | Private guide source and release snapshot. Its own `dist/` goes to https://storcli-apt.org. |
 
 Pass the deployment checkout root containing the tracked `.storcli-apt-repo` marker to `--restore` and `--deployment`. Keep the marker outside `public/`.
@@ -99,11 +99,13 @@ Under the matching source record in `catalog.json`, add a `tested` entry keyed b
 
 ## Mirror an original ZIP
 
-The public archive at `archive.storcli-apt.org` serves only reviewed original StorCLI ZIPs and a cumulative [SHA256SUMS](https://archive.storcli-apt.org/SHA256SUMS) manifest. Its Cloudflare R2 bucket is independent of the Pages deployments and the private backup. Keep the development URL disabled. Use unique filenames for new releases and preserve all existing ZIPs. Never put staging files, credentials, signing keys or revocation certificates in this bucket.
+The repository serves reviewed StorCLI ZIPs and the cumulative [SHA256SUMS](https://repo.storcli-apt.org/originals/SHA256SUMS) manifest under `/originals/`. A Pages Function fetches these files from the Cloudflare R2 origin at `archive.storcli-apt.org`. The private guide preview links directly to that origin so the files remain available before launch.
+
+Keep the private backup separate and the R2 development URL disabled. Use unique filenames for new releases and preserve all existing ZIPs. Never put staging files, credentials, signing keys or revocation certificates in this bucket.
 
 1. Verify the original against the reviewed source digest, signing key and package signature as described above. Confirm the independent private backup is recoverable.
 2. Upload the unchanged ZIP to the bucket root, keeping its Broadcom filename. Fetch it back via HTTPS and compare its SHA-256 with the publisher catalog. Update the cumulative checksum file only after that succeeds.
-3. Add the verified phase to the mirror list in `web/releases.js` and update `tests/releases.js`. Check that **Download original ZIP** and **Broadcom** serve identical bytes. If a new ZIP is not mirrored yet, keep the direct vendor link available.
+3. Confirm the Pages Function serves the new filename and updated manifest under `https://repo.storcli-apt.org/originals/`. Compare the downloaded ZIP against the catalog. Add the verified phase to the mirror list in `web/releases.js` and update `tests/releases.js`. Check that **Download original ZIP** and **Broadcom** serve identical bytes. If a new ZIP is not mirrored yet, keep the direct vendor link available.
 4. Regenerate both the repository page and website snapshot. The APT pool, indexes and installer continue to use the repository host.
 
 ## Restore the previous release
