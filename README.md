@@ -12,7 +12,34 @@ The StorCLI APT signing key is `StorCLI APT <maintainer@storcli-apt.org>`. Check
 30EC 49B5 C4DC 5D71 D2C4  21CC 3845 E5C2 79E4 00AB
 ```
 
-The [public key](https://repo.storcli-apt.org/storcli-archive-keyring.gpg) has SHA-256 `888e861aa4213c348dc79611cd673d683dcac03e327875b4c2025f51755e9fb1`.
+The [public key](https://repo.storcli-apt.org/storcli-archive-keyring.gpg) has SHA-256 `d2cee740c5bf4f769f1aee389a2297deea9fb6ef7535c3b302ae201681447505`.
+
+The dedicated release signing subkey is `E193C7192875718F3830F1254DBAB7E3E0DB63F0`. Its binding expires on December 30, 2027. The primary fingerprint above is unchanged.
+
+### One-time keyring update
+
+If you installed with the original primary-only keyring, update it before the next subkey-signed release. New installations already include the subkey. This Bash command accepts only the original or the current keyring, keeps package holds in place and refreshes just this repository. Verify the expected fingerprints and digest independently first.
+
+~~~bash
+(
+  set -euo pipefail
+  key=/etc/apt/keyrings/storcli-archive-keyring.gpg
+  [[ -f "$key" && ! -L "$key" ]] || { echo "Existing StorCLI keyring not found"; exit 1; }
+  old=888e861aa4213c348dc79611cd673d683dcac03e327875b4c2025f51755e9fb1
+  new=d2cee740c5bf4f769f1aee389a2297deea9fb6ef7535c3b302ae201681447505
+  have=$(sha256sum "$key" | cut -d' ' -f1)
+  if [[ "$have" == "$new" ]]; then echo "Keyring already current"; exit 0; fi
+  [[ "$have" == "$old" ]] || { echo "Unexpected keyring. Stopping."; exit 1; }
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  /usr/lib/apt/apt-helper download-file https://repo.storcli-apt.org/storcli-archive-keyring.gpg "$work/key.gpg" "SHA256:$new"
+  temp=$(sudo mktemp "$key.XXXXXX")
+  sudo install -o root -g root -m 0644 "$work/key.gpg" "$temp"
+  printf '%s  %s\n' "$new" "$temp" | sha256sum -c -
+  sudo mv -T "$temp" "$key"
+  sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/storcli.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false -o APT::Update::Error-Mode=any update
+)
+~~~
 
 ## Contact
 
