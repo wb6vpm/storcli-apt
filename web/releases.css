@@ -20,7 +20,7 @@ code {font-family:var(--mono);color:#193869}
 .sr,.symbols {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wrap {width:min(1120px,90%);margin:auto}
 header {border-bottom:1px solid var(--line)}
-.bar,.brand,nav,.github,.eyebrow,.foot-row,.coffee-link,.release-tools,.release-tools label,#latest,
+.bar,.brand,nav,.eyebrow,.foot-row,.release-tools,.release-tools label,#latest,
 #latestUrl,.primary,.hash,.release-actions,.pin,.download-deb {display:flex;align-items:center;gap:8px}
 .bar {height:76px;gap:52px}
 .brand {color:var(--fg);font:700 1.32rem var(--mono);letter-spacing:-.06em;gap:11px}
@@ -29,9 +29,7 @@ nav a {font-size:.94rem;color:#34435e;font-weight:550}
 nav a:hover {color:var(--blue)}
 nav a[aria-current] {color:var(--blue);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .doc-short {display:none}
-.github {margin-left:auto;border:1px solid #cbd6e6;border-radius:8px;padding:8px 15px;font-size:.94rem;font-weight:600;color:var(--fg)}
-.github:hover {border-color:var(--blue);color:var(--blue)}
-.brand:hover,.github:hover,.release-actions a:hover,.primary:hover,.coffee-link:hover {text-decoration:none}
+.brand:hover,.release-actions a:hover,.primary:hover {text-decoration:none}
 #preview {background:#fff7e4;color:#72501b;border-bottom:1px solid #ebdeba;font-size:.91rem;padding:11px 0}
 #preview strong {margin-right:8px;color:#67400a}
 .hero {border-bottom:1px solid #dfe7f8;background:linear-gradient(115deg,#f8faff 8%,#eef4ff 98%)}
@@ -96,10 +94,8 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
 .site-footer {border-top:1px solid var(--line);padding:24px 0 36px}
 .foot-row {gap:18px 26px;flex-wrap:wrap;font-size:.95rem}
 .foot-row .brand {font-size:1.03rem;gap:8px;margin-right:auto}
-.foot-row a:not(.brand,.coffee-link) {color:#34435e;font-weight:600}
+.foot-row a:not(.brand) {color:#34435e;font-weight:600}
 .site-footer p {margin-top:15px;color:var(--text);font-size:.91rem}
-.coffee-link {background:#ffdd43;color:#10203d;min-height:44px;padding:10px 16px;border-radius:8px;font-weight:650}
-.coffee-link:hover {background:#ffcf24}
 @media(min-width:1051px) {
   td[data-label] {width:20%}
   td:first-child {white-space:nowrap}
@@ -152,7 +148,6 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
 }
 @media(max-width:550px) {
   h1 {font-size:clamp(2.15rem,9.6vw,2.8rem)}
-  .github {font-size:.87rem;padding:7px 10px}
   .releases tr {grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:14px}
   td:nth-child(3) {grid-column:1/-1;margin-bottom:6px}
   .releases tr td[data-label] {gap:4px}
@@ -164,7 +159,6 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
   .primary {padding:8px 10px}
 }
 @media(max-width:410px) {
-  .foot-row .coffee-link {justify-content:center;width:100%}
   nav a {font-size:.86rem}
   #latest {gap:0}
   .primary,#latestUrl {width:100%}
@@ -172,4 +166,33 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
 @media(max-width:360px) {
   .releases tr td[data-label] {display:block}
   .hash {justify-content:space-between}
+}
+
+/* Project links share one row and stay together when navigation wraps. */
+.header-actions {display:flex;gap:12px;margin-left:auto;flex:none}
+.header-actions a {display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+  border:1px solid transparent;border-radius:8px;padding:8px 15px;font-size:.94rem;font-weight:600;white-space:nowrap}
+.header-actions a:hover {text-decoration:none}
+.header-actions .github {color:var(--fg);border-color:#cbd6e6}
+.header-actions .github:hover {border-color:var(--blue);color:var(--blue)}
+.coffee-link {background:#ffdd43;color:#111}
+.coffee-link:hover {background:#ffcf24}
+@media(min-width:1051px) and (max-width:1150px) {
+  .bar {gap:24px}
+  .bar nav {gap:19px}
+}
+@media(min-width:781px) and (max-width:1050px) {
+  .bar {flex-wrap:wrap;height:auto;gap:16px 0;padding:16px 0}
+  .bar nav {order:3;width:100%;justify-content:space-between}
+}
+@media(max-width:550px) {
+  .header-actions a {min-height:44px;font-size:.875rem;padding:7px 10px}
+  .header-actions .coffee-link {width:44px;padding:0}
+  .coffee-link span {display:none}
+  .coffee-link svg {width:22px;height:22px}
+}
+@media(max-width:360px) {
+  .bar .brand {font-size:1rem;gap:5px}
+  .bar .brand img {width:26px;height:26px}
+  .header-actions .github {padding:6px;gap:4px}
 }
