@@ -16,7 +16,8 @@
         ]
       }
     },
-    "vendor_deb_sha256": "a611161037d76ffffb3d679fdb8483c7ad644228ad4f7046e78c9f9bc12fe58d"
+    "vendor_deb_sha256": "a611161037d76ffffb3d679fdb8483c7ad644228ad4f7046e78c9f9bc12fe58d",
+    "executable_sha256": "e07b2edb9eab579b8dfc0b477b523eab400f3a126967f41f0ccf4eb10532b59f"
   },
   {
     "phase": 39,
@@ -35,7 +36,8 @@
         ]
       }
     },
-    "vendor_deb_sha256": "ba4ad74981396d496f56f7efad7028339cbfa91178eeccd9a56d34d6dfafa46b"
+    "vendor_deb_sha256": "ba4ad74981396d496f56f7efad7028339cbfa91178eeccd9a56d34d6dfafa46b",
+    "executable_sha256": "410d6c72f39032d8c76a3a9aaead62076eaac4cab34b253942159b52ec1f2cd5"
   },
   {
     "phase": 38,
@@ -54,7 +56,8 @@
         ]
       }
     },
-    "vendor_deb_sha256": "5ddf6651e683b95577b42bbb89e28177fa76053e854f3b12a295ec350c16e685"
+    "vendor_deb_sha256": "5ddf6651e683b95577b42bbb89e28177fa76053e854f3b12a295ec350c16e685",
+    "executable_sha256": "13d7a1bdd2b73d1cf2a1df2c2d558d32b5d4202e3b4fae93febbae8207106c24"
   },
   {
     "phase": 37,
@@ -73,6 +76,7 @@
         ]
       }
     },
-    "vendor_deb_sha256": "267e54f28307dcb8dc239368577712970d05ae796af4c3b01d90e180f31c311c"
+    "vendor_deb_sha256": "267e54f28307dcb8dc239368577712970d05ae796af4c3b01d90e180f31c311c",
+    "executable_sha256": "c86da6d5652987d981005e3d1aaba0fa9f53b88464114c9f476bf2a58795195d"
   }
 ]

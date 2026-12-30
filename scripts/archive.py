@@ -3,11 +3,13 @@ from datetime import date
 from email.utils import formatdate, parsedate_to_datetime
 import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import tempfile
 
 SIGN_TOOL = "gpg"
@@ -103,8 +105,23 @@ def download_redirects(rows):
     return "".join(rules).encode("ascii")
 
 
+def verify_executables(repo, rows, items):
+    """Check the program inside each signed package without installing or running it."""
+    for row in rows:
+        content = (repo / row["file"]).read_bytes()
+        require(sha(content) == row["sha256"], "Package changed during verification")
+        raw = subprocess.check_output(["dpkg-deb", "--fsys-tarfile", "-"], input=content, timeout=50)
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as package:
+            matches = [f for f in package if f.name.removeprefix("./") == "opt/MegaRAID/storcli/storcli64"]
+            require(len(matches) == 1 and matches[0].isfile() and matches[0].mode & 0o111,
+                    "Expected one regular storcli64 executable")
+            actual = sha(package.extractfile(matches[0]).read())
+        require(actual == items[row["upstream"]].get("executable_sha256"),
+                "Package storcli64 SHA256 differs from the catalog: " + row["version"])
+
+
 def release_files(rows, items, origin):
-    """Render the host root from verified APT rows and reviewed original .deb digests."""
+    """Render the host root from signed APT rows and reviewed Broadcom digests."""
     web = Path(__file__).resolve().parents[1] / "web"
     files = {}
     for name in PAGE_ASSETS:
@@ -114,14 +131,20 @@ def release_files(rows, items, origin):
     published = []
     for row in validate(rows):
         item = items.get(row["upstream"])
-        require(item and item["sha256"] == row["source_sha256"], "Release source mismatch")
+        require(item and item["sha256"] == row["source_sha256"]
+                and all(item[k] == row[k] for k in ("phase", "date")), "Release source mismatch")
         vendor = item.get("vendor_deb_sha256")
         require(isinstance(vendor, str) and re.fullmatch("[0-9a-f]{64}", vendor)
                 and vendor not in (row["sha256"], row["source_sha256"]),
                 "Missing or invalid original Broadcom .deb SHA-256")
+        executable = item.get("executable_sha256")
+        require(isinstance(executable, str) and re.fullmatch("[0-9a-f]{64}", executable)
+                and executable not in (row["sha256"], row["source_sha256"], vendor),
+                "Missing or invalid storcli64 SHA-256")
         published.append(dict(version=row["version"], upstream=row["upstream"], phase=row["phase"],
                               date=row["date"], suites=row["suites"], sha256=row["sha256"],
-                              vendor_deb_sha256=vendor))
+                              source_sha256=row["source_sha256"], vendor_deb_sha256=vendor,
+                              executable_sha256=executable))
     data = dict(rows=published, systems=SYSTEMS, origin=origin, guide="https://storcli-apt.org/",
                 preview=False, previewPackages=False)
     files["catalog.js"] = b"window.repository = " + serialize(data).rstrip() + b";\n"

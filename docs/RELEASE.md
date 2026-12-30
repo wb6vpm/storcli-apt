@@ -91,7 +91,9 @@ Obtain the classic StorCLI ZIP directly from [Broadcom](https://www.broadcom.com
 
 In a separate disposable checkout, use the publisher command below with a throwaway key and the suites under test. Repeat the [compatibility checks](COMPATIBILITY.md) against that isolated feed, including a read-only query on representative hardware. Keep the disposable key and test archive out of production.
 
-Record the SHA-256 of the original Ubuntu `_all.deb` in `vendor_deb_sha256`. On first inspection of a new upstream ZIP, the publisher prints this digest after verifying the pinned Broadcom signature. Subsequent builds check it before repackaging. The ZIP digest, original package digest and each rebuilt package digest cover different bytes.
+Record the SHA-256 of the original Ubuntu `_all.deb` in `vendor_deb_sha256` and the SHA-256 of its `storcli64` executable in `executable_sha256`. The publisher prints missing digests after verifying the pinned Broadcom signature. Subsequent builds check both before repackaging. Keep the ZIP, original package, executable and rebuilt package checksums distinct.
+
+Before publishing, follow each **Original Broadcom ZIP** link and run the version's **Verify authenticity** commands with the downloaded files. If Broadcom changes its naming scheme, update and test the upstream link in `web/releases.js`. Keep a recoverable copy of the reviewed originals as private release assets in the deployment repository. Follow that repository's backup procedure and verify the restored ZIPs against the publisher catalog. Never stage raw vendor archives under `public/`.
 
 Under the matching source record in `catalog.json`, add a `tested` entry keyed by the packaging revision as a string. Record the tested package SHA256 from `repository/releases.json` and list only successful suites. Review and commit catalog changes in the publisher. Export checks the exact package digest and every selected suite. If the build differs, compare tools and files and retest the resulting bytes.
 

@@ -197,3 +197,62 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
   .bar .brand img {width:26px;height:26px}
   .header-actions .github {padding:6px;gap:4px}
 }
+
+/* Keep the two quick hashes visible and expand details below the selected build. */
+.verify-toggle,.vendor-link,.copy-hash,.terminal-bar,.terminal-bar button {
+  display:flex;align-items:center;gap:5px
+}
+.verify-toggle,.vendor-link {font:600 .85rem/1.4 system-ui;color:#174ccd;min-height:28px;margin-top:5px}
+.verify-toggle:hover,.terminal-bar button:hover,.copy-hash:hover code {text-decoration:underline}
+.verify-toggle svg,.vendor-link svg,.terminal-bar svg,.copy-hash svg {width:16px;height:16px}
+.verify-toggle[aria-expanded="true"] svg {transform:rotate(180deg)}
+.vendor-link {justify-content:flex-end}
+.download-deb {background:var(--blue);border-color:var(--blue);color:white}
+.download-deb:hover:not(:disabled) {background:#1742bf;border-color:#1742bf}
+.verifying,.verification-row {background:#f6f9ff}
+.releases .verification-row td {padding:0;border-top:0}
+.verification {padding:6px 20px 24px;white-space:normal;overflow-wrap:anywhere;color:var(--text);font:400 .93rem/1.55 system-ui}
+.verification h2 {font-size:1.15rem;color:var(--fg)}
+.verification p {max-width:85ch;margin-top:9px}
+.checksums {margin:17px 0 12px;background:#fff;border:1px solid var(--line);border-radius:9px}
+.file-hash {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:15px;padding:12px 16px;
+  align-items:center;color:var(--fg);font-weight:600;font-size:.89rem}
+.file-hash+.file-hash {border-top:1px solid var(--line)}
+.file-hash div code {display:block;font-size:.8rem;font-weight:400;color:var(--text);margin-top:3px}
+.copy-hash {justify-content:space-between;text-align:left;gap:14px;min-height:36px;font-size:.855rem;color:#4269bc}
+.copy-hash code {min-width:0;user-select:all;font-weight:400}
+.instructions summary {cursor:pointer;font-weight:600;color:#174ccd;padding:8px 0}
+.instructions .fingerprint {display:block;margin:10px 0 14px}
+.terminal {background:#101d35;border-radius:9px;overflow:hidden}
+.terminal-bar {padding:9px 16px;background:#1b2b48;color:#d5e4fc;justify-content:space-between;font-size:.87rem}
+.terminal-bar button {gap:8px;color:white;font-weight:600;min-height:32px}
+.terminal pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:26rem;padding:16px;overflow:auto}
+.terminal pre:focus-visible {outline-offset:-3px}
+.terminal code {font-size:.85rem;color:#f3f7ff}
+@media(min-width:1051px) {
+  .releases {table-layout:fixed}
+  .releases th:nth-child(1) {width:21%}
+  .releases th:nth-child(2) {width:7%}
+  .releases th:nth-child(3) {width:13%}
+  .releases th:nth-child(4),.releases th:nth-child(5) {width:17.5%}
+  .releases th:nth-child(6) {width:24%}
+  td:first-child {white-space:normal}
+  td:first-child:not([colspan]) {overflow-wrap:anywhere;letter-spacing:-.02em}
+  .verification {letter-spacing:normal}
+}
+@media(max-width:1050px) {
+  .releases tr.verifying {border-radius:11px 11px 0 0;border-bottom:0;margin-bottom:0;padding-bottom:5px}
+  .releases tr.verification-row {margin-top:0;border-top:0;border-radius:0 0 11px 11px}
+  .verification {padding:0 0 4px}
+  .verify-toggle,.vendor-link {min-height:38px;margin-top:2px}
+  .vendor-link {justify-content:center}
+  .file-hash {display:block}
+  .copy-hash {width:100%;margin-top:4px}
+}
+@media(max-width:550px) {
+  .file-hash {padding:12px}
+  .copy-hash {gap:8px;font-size:.8rem}
+  .terminal pre {padding:12px}
+  .terminal code {font-size:.78rem}
+  td:first-child {overflow-wrap:anywhere}
+}

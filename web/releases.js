@@ -56,6 +56,131 @@ function checksum(cell, kind, filename, digest) {
   button.onclick = () => copy(digest);
 }
 
+// The publisher checks the same Broadcom key and signer in scripts/vendor.py.
+// Only fixed filenames, validated numeric fields and SHA-256 digests enter Bash.
+const signer = 'F16EA96DBEEDE53C72FA9D6D43CE04FB871C1697';
+const keyHash = 'e1e0009b53f0138fa251ae34cf726da11208321b6ef926677c27b51c453c172b';
+
+function verificationScript(row, zip, original, download) {
+  return `bash <<'STORCLI_VERIFY'
+set -euo pipefail
+sha256sum --check <<'FILES'
+${row.source_sha256}  ${zip}
+${row.sha256}  ${download}
+FILES
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+zip="$PWD/${zip}"
+package="$PWD/${download}"
+cd "$work"
+
+# Read only the original Ubuntu package, detached signature and public key.
+unzip -p "$zip" '*/Ubuntu/${original}' > original.deb
+unzip -p "$zip" '*/Ubuntu/${original}.sig' > original.sig
+unzip -p "$zip" '*/Ubuntu/pubKey.asc' > pubKey.asc
+sha256sum --check <<'ORIGINAL'
+${row.vendor_deb_sha256}  original.deb
+${keyHash}  pubKey.asc
+ORIGINAL
+
+# Verify the exact signer in an isolated keyring.
+gpg=(gpg --no-options --batch --no-tty --no-autostart --homedir "$work")
+"\${gpg[@]}" --dearmor -o vendor.gpg pubKey.asc
+"\${gpg[@]}" --no-default-keyring --keyring "$work/vendor.gpg" \\
+  --no-auto-key-retrieve --status-fd 1 --verify original.sig original.deb > status
+awk '
+  $1 == "[GNUPG:]" && $2 == "VALIDSIG" { count++; key=$3 }
+  $1 == "[GNUPG:]" && $2 ~ /^(EXPKEYSIG|EXPSIG|REVKEYSIG|BADSIG|ERRSIG|KEYEXPIRED|SIGEXPIRED)$/ { bad=1 }
+  END { exit (bad || count != 1 || key != "${signer}") }
+' status
+
+# Extract both programs without installing or executing them.
+path=./opt/MegaRAID/storcli/storcli64
+dpkg-deb --fsys-tarfile original.deb | tar -xOf - "$path" > original.bin
+dpkg-deb --fsys-tarfile "$package" | tar -xOf - "$path" > rebuilt.bin
+echo '${row.executable_sha256}  original.bin' | sha256sum --check
+cmp original.bin rebuilt.bin
+echo 'P${row.phase} verified. The Broadcom signature is valid and both executables are identical.'
+STORCLI_VERIFY`;
+}
+
+function addVerification(row, tr, version, cell, download) {
+  const digests = [row.source_sha256, row.vendor_deb_sha256, row.sha256, row.executable_sha256];
+  if (!Number.isSafeInteger(row.phase) || row.phase < 1 ||
+      !/^007\.\d{4}\.\d{4}(?:\.\d{4})?$/.test(row.upstream) ||
+      !row.version.startsWith(row.upstream + '-') || !/^[1-9]\d*$/.test(row.version.slice(row.upstream.length + 1)) ||
+      !digests.every(d => typeof d === 'string' && /^[0-9a-f]{64}$/.test(d))) {
+    add(version, 'small', 'Verification unavailable', 'availability');
+    return;
+  }
+  const zip = 'STORCLI_SAS3.5_P' + row.phase + '.zip';
+  const original = 'storcli_' + row.upstream + '_all.deb';
+  const link = add(cell, 'a', 'Original Broadcom ZIP', 'vendor-link');
+  link.href = 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
+    'host-bus-adapters-common-files/sas_sata_nvme_12g_p' + row.phase + '/' + zip;
+  link.rel = 'noreferrer';
+  link.title = zip + ' from docs.broadcom.com';
+  link.setAttribute('aria-label', 'Original Broadcom ZIP for P' + row.phase);
+  icon(link, 'external');
+
+  const togglePanel = add(version, 'button', 'Verify authenticity', 'verify-toggle');
+  togglePanel.type = 'button';
+  icon(togglePanel, 'chevron');
+  togglePanel.setAttribute('aria-label', 'Verify authenticity of ' + row.version);
+  const detail = list.insertRow();
+  detail.className = 'verification-row';
+  detail.id = 'verify-' + row.version.replaceAll('.', '-');
+  detail.hidden = true;
+  togglePanel.setAttribute('aria-controls', detail.id);
+  togglePanel.setAttribute('aria-expanded', 'false');
+  togglePanel.onclick = () => {
+    detail.hidden = !detail.hidden;
+    togglePanel.setAttribute('aria-expanded', String(!detail.hidden));
+    tr.classList.toggle('verifying', !detail.hidden);
+  };
+  const wide = detail.insertCell();
+  wide.colSpan = 6;
+  const panel = add(wide, 'section', '', 'verification');
+  panel.setAttribute('aria-label', 'Verify StorCLI ' + row.version);
+  add(panel, 'h2', 'P' + row.phase + ' checksums');
+  add(panel, 'p', 'We calculated these SHA-256 hashes from the files below. Broadcom signed the original Ubuntu package. We changed the packaging and kept the executable byte for byte.');
+  const hashes = add(panel, 'div', '', 'checksums');
+  for (const [name, file, digest] of [
+    ['Original Broadcom ZIP', zip, row.source_sha256],
+    ['Original Ubuntu package', original, row.vendor_deb_sha256],
+    ['StorCLI APT download', download, row.sha256],
+    ['Executable in both packages', 'storcli64', row.executable_sha256]
+  ]) {
+    const item = add(hashes, 'div', '', 'file-hash');
+    const label = add(item, 'div', name);
+    add(label, 'code', file);
+    const button = add(item, 'button', '', 'copy-hash');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Copy SHA-256 for ' + file);
+    add(button, 'code', digest);
+    icon(button, 'copy');
+    button.onclick = () => copy(digest);
+  }
+  const instructions = add(panel, 'details', '', 'instructions');
+  add(instructions, 'summary', 'Verify the signature and compare both executables');
+  add(instructions, 'p', 'Save the ZIP and our .deb in the same folder using the filenames above. Open a terminal there and run these commands with Bash, GnuPG, unzip, dpkg-deb and standard Ubuntu tools. No sudo or installation is needed.');
+  add(instructions, 'p', 'Check the Broadcom signing fingerprint against a source you trust. The temporary keyring may produce a trust warning. The commands check the exact key and stop on a mismatch.');
+  add(instructions, 'code', signer.match(/.{4}/g).join(' '), 'fingerprint');
+  const block = add(instructions, 'div', '', 'terminal');
+  const toolbar = add(block, 'div', 'Bash', 'terminal-bar');
+  const copyButton = add(toolbar, 'button', 'Copy commands');
+  copyButton.type = 'button';
+  icon(copyButton, 'copy');
+  const commands = verificationScript(row, zip, original, download);
+  copyButton.onclick = () => copy(commands + '\n');
+  const pre = add(block, 'pre', '');
+  pre.tabIndex = 0;
+  add(pre, 'code', commands);
+  add(instructions, 'p', 'Look for the final "P' + row.phase + ' verified" message. If it is missing, stop and check the errors before installing anything.');
+}
+
+
 function newestFirst(a, b) {
   // Classic versions have three or four fixed-width numeric fields plus a revision.
   if (a.upstream !== b.upstream) return a.upstream > b.upstream ? -1 : 1;
@@ -148,7 +273,8 @@ function start({rows, systems, origin, guide, preview, previewPackages}) {
       date.dateTime = row.date;
       checksum(tr.insertCell(), 'Download', filename(row), row.sha256);
       checksum(tr.insertCell(), 'Broadcom', 'storcli_' + row.upstream + '_all.deb', row.vendor_deb_sha256);
-      const actions = add(tr.insertCell(), 'div', '', 'release-actions');
+      const actionCell = tr.insertCell();
+      const actions = add(actionCell, 'div', '', 'release-actions');
       const use = add(actions, 'a', 'Select', 'pin');
       guideLink.searchParams.set('version', row.version);
       use.href = guideLink.href;
@@ -163,6 +289,7 @@ function start({rows, systems, origin, guide, preview, previewPackages}) {
       } else {
         download.disabled = true;
       }
+      addVerification(row, tr, version, actionCell, filename(row));
     }
   }
 

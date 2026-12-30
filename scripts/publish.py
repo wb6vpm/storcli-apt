@@ -27,7 +27,8 @@ def catalog(path):
     require(isinstance(records,list) and records, 'Expected at least one catalog row')
     seen = set()
     for r in records:
-        require(isinstance(r,dict) and set(r)-{'tested','vendor_deb_sha256'}=={'phase','version','sha256','date'},
+        require(isinstance(r,dict) and set(r)-{'tested','vendor_deb_sha256','executable_sha256'}
+                == {'phase','version','sha256','date'},
                 'Unexpected release fields')
         require(type(r['phase']) is int and 0 < r['phase'] < 10000
                 and re.fullmatch(vendor.V, r['version'])
@@ -35,16 +36,20 @@ def catalog(path):
                 and datetime.date.fromisoformat(r['date']).isoformat()==r['date'],
                 'Invalid release metadata')
         tested = r.get('tested', {})
-        if tested or 'vendor_deb_sha256' in r:
-            require(isinstance(r.get('vendor_deb_sha256'),str) and r['vendor_deb_sha256']!=r['sha256']
-                    and re.fullmatch('[0-9a-f]{64}',r['vendor_deb_sha256']),
-                    'Record the verified Broadcom .deb SHA256 before marking builds tested')
+        # New sources may be inspected before qualification. Tested revisions need both pins.
+        digests = {r['sha256']}
+        for key in ('vendor_deb_sha256', 'executable_sha256'):
+            if tested or key in r:
+                digest = r.get(key)
+                require(isinstance(digest,str) and re.fullmatch('[0-9a-f]{64}',digest)
+                        and digest not in digests, f'Record the verified {key} before marking builds tested')
+                digests.add(digest)
         require(isinstance(tested,dict), 'Invalid test results')
         for revision, result in tested.items():
             require(re.fullmatch('[1-9][0-9]{0,3}', revision)
                     and isinstance(result,dict) and set(result)=={'sha256','suites'}
-                    and result['sha256']!=r['vendor_deb_sha256']
                     and isinstance(result['sha256'],str) and re.fullmatch('[0-9a-f]{64}',result['sha256'])
+                    and result['sha256'] not in digests
                     and isinstance(result['suites'],list) and result['suites']
                     and all(s in GLIBC for s in result['suites'])
                     and len(set(result['suites']))==len(result['suites']), 'Invalid tested package or suite')
@@ -118,10 +123,12 @@ def inspect(archive_path, rows, work):
     copy.write_bytes(data)
     ver,binary,digest = vendor.inspect_release(copy, work)
     require(ver==record['version'], 'Signed package differs from the catalog version')
-    if 'vendor_deb_sha256' in record:
-        require(digest==record['vendor_deb_sha256'], 'Broadcom .deb SHA256 differs from the catalog')
-    else:
-        print('Verified Broadcom .deb SHA256',digest)
+    for key, label, actual in (('vendor_deb_sha256','Broadcom .deb',digest),
+                               ('executable_sha256','storcli64',sha(binary))):
+        if key in record:
+            require(actual == record[key], f'{label} SHA256 differs from the catalog')
+        else:
+            print(f'Verified {label} SHA256', actual)
     return record,binary
 
 

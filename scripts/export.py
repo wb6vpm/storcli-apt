@@ -68,6 +68,7 @@ def verify_release(repo, records, fingerprint, *, deployed=False):
     rows = archive.verify(repo, fingerprint, deployed=deployed)
     require(rows, 'Archive contains no published versions')
     check_tested(rows, records)
+    archive.verify_executables(repo, rows, {item['version']: item for item in records})
     return rows
 
 

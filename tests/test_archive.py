@@ -50,6 +50,23 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(set(archive.SUITES), set(publish.GLIBC))
         self.assertEqual(ORIGIN, 'https://repo.storcli-apt.org')
 
+    def test_executable_pin_required_for_tested_builds(self):
+        row = next(r for r in publish.catalog(ROOT/'catalog.json') if r['phase']==40)
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work)/'catalog.json'
+            for value in (None, 23, '0'*63, 'Z'*64, 'F'*64, row['sha256'], row['vendor_deb_sha256'],
+                          row['tested']['2']['sha256']):
+                path.write_text(json.dumps([dict(row, executable_sha256=value)]))
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    publish.catalog(path)
+            del row['executable_sha256']
+            path.write_text(json.dumps([row]))
+            with self.assertRaisesRegex(ValueError, 'executable_sha256'):
+                publish.catalog(path)
+            del row['tested'], row['vendor_deb_sha256']
+            path.write_text(json.dumps([row]))
+            self.assertEqual(publish.catalog(path), [row])
+
     def test_reject_unknown_zip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'sample.zip'
@@ -57,12 +74,25 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Unknown ZIP'):
                 publish.inspect(path, publish.catalog(ROOT/'catalog.json'), Path(tmp))
 
-    def test_reject_wrong_vendor_deb_hash(self):
+    def test_inspection_verifies_and_reports_vendor_hashes(self):
         with tempfile.TemporaryDirectory() as work, inputs(os.getenv('FIXTURE_GPG','gpg')) as (releases,_):
             path, record = releases[0]
             incorrect = dict(record, vendor_deb_sha256='0'*64)
             with self.assertRaisesRegex(ValueError, r'Broadcom \.deb SHA256 differs'):
                 publish.inspect(path, [incorrect], Path(work))
+            incorrect = dict(record, executable_sha256='0'*64)
+            scratch = Path(work)/'program'
+            scratch.mkdir()
+            with self.assertRaisesRegex(ValueError, 'storcli64 SHA256 differs'):
+                publish.inspect(path, [incorrect], scratch)
+            new = {k:v for k,v in record.items() if k not in ('vendor_deb_sha256','executable_sha256','tested')}
+            scratch = Path(work)/'new'
+            scratch.mkdir()
+            with patch('builtins.print') as report:
+                source, binary = publish.inspect(path, [new], scratch)
+            self.assertEqual(source, new)
+            report.assert_any_call('Verified Broadcom .deb SHA256', record['vendor_deb_sha256'])
+            report.assert_any_call('Verified storcli64 SHA256', vendor.sha(binary))
 
     def test_abi(self):
         with patch.object(vendor,'command',return_value=b'GLIBC_2.35'):
@@ -134,6 +164,10 @@ class ArchiveTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'Untested'):
                     check_tested([dict(r1, **changes)], records)
             check_tested([dict(r1, suites=['jammy'])], records)
+            incorrect = [dict(records[0], executable_sha256='0'*64), records[1]]
+            with self.assertRaisesRegex(ValueError, 'storcli64 SHA256 differs'):
+                export(repo, root/'dist', incorrect, fp, ORIGIN)
+            self.assertFalse((root/'dist').exists())
             # A normal source commit must not pick up staged packages or signatures.
             shutil.copyfile(ROOT/'.gitignore', root/'.gitignore')
             subprocess.run(['git','init','-q'],cwd=root,check=True)
@@ -192,12 +226,15 @@ class ArchiveTests(unittest.TestCase):
         sources = {r['version']:r for r in records}
         self.assertEqual(len(page['rows']), len(rows))
         for entry, signed in zip(page['rows'], rows):
-            self.assertEqual(entry.pop('vendor_deb_sha256'),
-                             sources[signed['upstream']]['vendor_deb_sha256'])
-            self.assertEqual(entry, {k:signed[k] for k in ('version','upstream','suites','sha256','date','phase')})
+            for key in ('vendor_deb_sha256','executable_sha256'):
+                self.assertEqual(entry.pop(key), sources[signed['upstream']][key])
+            self.assertEqual(entry, {k:v for k,v in signed.items() if k not in ('file','size')})
         bad = dict(sources)
         bad[latest['upstream']] = dict(bad[latest['upstream']], vendor_deb_sha256=latest['sha256'])
         with self.assertRaisesRegex(ValueError, 'Broadcom'):
+            archive.release_files(rows, bad, ORIGIN)
+        bad[latest['upstream']] = dict(sources[latest['upstream']], executable_sha256=latest['sha256'])
+        with self.assertRaisesRegex(ValueError, 'storcli64'):
             archive.release_files(rows, bad, ORIGIN)
         routes = public/'_redirects'
         actual = routes.read_text().splitlines()

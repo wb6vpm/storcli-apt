@@ -14,6 +14,8 @@
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
 <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
 </svg>
 <header><div class="wrap bar">
 <a class="brand" data-guide href="https://storcli-apt.org/"><img src="logo.svg" alt="" width="36" height="36">storcli-apt</a>
@@ -66,7 +68,7 @@
 <section class="notes" aria-labelledby="verify">
 <h2 id="verify">Verify your download</h2>
 <p>Run <code>sha256sum</code> followed by the filename and compare the result with the <strong>Download SHA-256</strong>. Click a checksum to copy all 64 characters.</p>
-<p>The <strong>Broadcom SHA-256</strong> is for the original <code>_all.deb</code> in Broadcom's ZIP. We verify its signature and repackage the same executable for Ubuntu amd64. The two packages have different checksums.</p>
+<p>The <strong>Broadcom SHA-256</strong> is for the original <code>_all.deb</code> in Broadcom's ZIP. We verify its signature and repackage the same executable for Ubuntu amd64. The two packages have different checksums. Choose <strong>Verify authenticity</strong> on a release to check its original ZIP, verify the signature and compare both executables without installing anything.</p>
 <p>Ubuntu compatibility covers installation and the StorCLI version check. See <a href="https://www.broadcom.com/support/download-search">Broadcom's release notes</a> for controller and firmware support.</p>
 <p>Having trouble installing a package? Email <a href="mailto:support@storcli-apt.org">support@storcli-apt.org</a>. Please report security issues privately to <a href="mailto:security@storcli-apt.org">security@storcli-apt.org</a>.</p>
 </section>
