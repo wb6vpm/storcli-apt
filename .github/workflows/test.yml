@@ -1,0 +1,22 @@
+name: Test signed archive
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [bionic, focal, jammy, noble, resolute]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 tests/fixtures.py
+      - name: Install and upgrade in a clean offline container
+        run: |
+          docker run --rm --network none -e STORCLI_FIXTURE_CONTAINER=yes \
+            -v "$PWD/tests:/mnt/tests:ro" -v "$PWD/build:/mnt/build:ro" \
+            ubuntu:${{ matrix.suite }} bash /mnt/tests/apt.sh ${{ matrix.suite }}

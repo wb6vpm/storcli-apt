@@ -1,2 +1,63 @@
 # storcli-apt
-Signed APT repository and installer for classic StorCLI on Ubuntu LTS amd64.
+
+A maintainer builds the classic StorCLI 007.x package once and publishes a signed APT repository. Each supported Ubuntu suite lists every approved version. A server uses its existing APT client. Package installation adds the executable and a symlink. There is no new service, download hook or local package builder.
+
+**Private review 0.3.0.** This checkout contains the publisher and tests. The production package pool, keys and URL are pending. There is no public feed to add yet.
+
+## One-command installation
+
+The [installer source](scripts/install.sh) is the Bash template. The website renders the install command, serves the complete rendered script for inspection and shows its digest. The package host independently renders the identical file. The launch command downloads a temporary file with Ubuntu's apt-helper, checks its SHA256 and runs it with Bash. No Git checkout, curl or permanent client helper is needed.
+
+The script in this source tree has unfilled placeholders and stops before making changes. The private preview is deliberately inert. Only the verified production export can be installed. The following examples show the flags for a downloaded and verified release script.
+
+~~~sh
+bash install.sh --latest
+bash install.sh --latest --hold
+bash install.sh --version 007.3603.0000.0000-1 --hold
+bash install.sh --suite jammy --latest
+~~~
+
+Omit the suite to auto-detect Ubuntu. An explicit suite must match the server. Select one version at a time. An exact version remains eligible for future upgrades unless held. The installer applies a requested hold after confirming the installed version. Remove an existing hold before asking for another version. Choosing an older version explicitly can downgrade the package. The installer checks existing key and source files before changing them. It refreshes only this feed and scopes installation to it. If a dependency is missing, install it from Ubuntu first.
+
+[Browse issues](https://github.com/wb6vpm/storcli-apt/issues) or [open a report](https://github.com/wb6vpm/storcli-apt/issues/new). Remove device serial numbers, private hostnames and credentials from logs.
+
+## On a client
+
+After adding the signed source from the installation guide, use normal APT commands.
+
+~~~sh
+sudo apt update
+apt-cache policy storcli
+apt-cache madison storcli
+sudo apt install storcli
+~~~
+
+For system upgrades use sudo apt upgrade. To update just this package use sudo apt install --only-upgrade storcli. For an exact version, copy a full version string including its packaging revision from madison.
+
+~~~sh
+read -r -p 'Version from madison ' version
+sudo apt install "storcli=$version"
+sudo apt-mark hold storcli
+~~~
+
+Run sudo apt-mark unhold storcli to accept upgrades again. Review any downgrade before confirming. Check existing manual installations and conflicting packages first. The binary is installed root-owned at /opt/MegaRAID/storcli/storcli64 with mode 0755 and linked as /usr/bin/storcli64. This package makes no controller or Plex Bays configuration changes.
+
+## On the publishing machine
+
+Use [the release procedure](docs/RELEASE.md) and [the testing matrix](docs/COMPATIBILITY.md). A release contains a pool of immutable .deb files and signed indices for bionic, focal, jammy, noble and resolute. The website uses an independent snapshot for documentation. Existing clients receive updates whenever a new signed release is deployed.
+
+## Reproduce the tests
+
+Use a disposable, clean checkout on Ubuntu 24.04 amd64 with Python 3, GCC, libc6-dev, binutils, dpkg, GnuPG 2 and Docker. No production keys or vendor archives are required.
+
+~~~sh
+python3 -m unittest discover -s tests -v
+python3 tests/fixtures.py
+for suite in bionic focal jammy noble resolute; do
+    docker run --rm --network none -e STORCLI_FIXTURE_CONTAINER=yes \
+        -v "$PWD/tests:/mnt/tests:ro" -v "$PWD/build:/mnt/build:ro" \
+        "ubuntu:$suite" bash /mnt/tests/apt.sh "$suite" || break
+done
+~~~
+
+The container test replaces APT sources inside its disposable root. Never run tests/apt.sh on a server. The test packages contain an inert executable and have short-lived signatures. Keep build/ private and separate from repository/. Only the signed production export belongs on a package server.
