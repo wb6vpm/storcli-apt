@@ -1,5 +1,2 @@
+# GitHub adds the private security option automatically when reporting is on.
 blank_issues_enabled: false
-contact_links:
-  - name: Report a security vulnerability privately
-    url: https://github.com/wb6vpm/storcli-apt/security/advisories/new
-    about: Use this private GitHub form for suspected vulnerabilities, tampering or signing key concerns.
