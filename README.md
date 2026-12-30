@@ -43,9 +43,9 @@ If you installed with the original primary-only keyring, update it before the ne
 
 ## Help and bug reports
 
-For installation help, package bugs or repository questions, [search GitHub Issues](https://github.com/wb6vpm/storcli-apt/issues). If there's no match, [open an issue](https://github.com/wb6vpm/storcli-apt/issues/new) with your Ubuntu release, StorCLI version and exact error. Remove serial numbers, private hostnames and credentials from logs.
+For installation help, package bugs or repository questions, [search GitHub Issues](https://github.com/wb6vpm/storcli-apt/issues). If there's no match, [open an issue](https://github.com/wb6vpm/storcli-apt/issues/new/choose) with your Ubuntu release, StorCLI version and exact error. Remove serial numbers, private hostnames and credentials from logs.
 
-Report suspected security problems privately to [security@storcli-apt.org](mailto:security@storcli-apt.org). See [SECURITY.md](SECURITY.md) before sharing logs.
+[Report security problems privately on GitHub](https://github.com/wb6vpm/storcli-apt/security/advisories/new). Public issues are visible to everyone. See [SECURITY.md](SECURITY.md) before sharing logs.
 
 ## No warranty
 

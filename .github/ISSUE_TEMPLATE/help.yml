@@ -1,0 +1,26 @@
+name: Installation help, package bugs and other questions
+description: Open a public issue for StorCLI APT or the website.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** For a suspected vulnerability, unexpected package changes or a problem with the signing key, [report it privately on GitHub](https://github.com/wb6vpm/storcli-apt/security/advisories/new).
+
+        Remove serial numbers, hostnames, IP addresses and credentials from anything you share.
+  - type: textarea
+    id: description
+    attributes:
+      label: What can we help with?
+      description: If something broke, tell us what you ran, what you expected and what happened. Include the exact error if you have it.
+    validations:
+      required: true
+  - type: input
+    id: ubuntu
+    attributes:
+      label: Ubuntu release
+      placeholder: "22.04 LTS"
+  - type: input
+    id: storcli
+    attributes:
+      label: StorCLI version
+      description: If installed, you can check with apt-cache policy storcli.

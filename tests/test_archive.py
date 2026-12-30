@@ -18,13 +18,11 @@ class ArchiveTests(unittest.TestCase):
         subprocess.run(['node', ROOT/'tests/releases.js'], check=True, cwd=ROOT)
 
     def test_project_contacts(self):
-        policy = (ROOT/'SECURITY.md').read_text()
-        page = (ROOT/'web/index.html').read_text()
-        for user in ('maintainer', 'support', 'security'):
-            contact = 'mailto:' + user + '@storcli-apt.org'
-            self.assertIn(contact, policy)
-            if user != 'maintainer':
-                self.assertIn(contact, page)
+        for name in ('SECURITY.md', 'README.md', 'web/index.html'):
+            content = (ROOT/name).read_text()
+            self.assertIn('https://github.com/wb6vpm/storcli-apt/issues', content)
+            self.assertIn('https://github.com/wb6vpm/storcli-apt/security/advisories/new', content)
+            self.assertNotIn('mailto:', content)
 
     def test_installer(self):
         installer = ROOT/'scripts/install.sh'
