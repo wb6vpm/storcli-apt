@@ -10,5 +10,6 @@ __pycache__/
 *.key
 *.gpg
 !repository/storcli-archive-keyring.gpg
+!repository/dists/*/Release.gpg
 .env*
 .publisher-*

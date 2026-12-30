@@ -2,7 +2,7 @@
 
 A maintainer builds the classic StorCLI 007.x package once and publishes a signed APT repository. Each supported Ubuntu suite lists every approved version. A server uses its existing APT client. Package installation adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Private review 0.3.0.** This checkout contains the publisher and tests. The production package pool, keys and URL are pending. There is no public feed to add yet.
+**Private review 0.3.1.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
 
 ## No warranty
 

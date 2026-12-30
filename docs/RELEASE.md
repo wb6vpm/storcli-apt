@@ -4,7 +4,13 @@
 
 Use a clean, trusted checkout on a dedicated amd64 machine with Python 3.10+, GNU binutils, dpkg-deb, Git and GnuPG 2. Work as an unprivileged maintainer. Keep the private signing key and backups outside the checkout and hosting environment. Use a dedicated passphrase-protected APT signing identity compatible with all supported clients. For example, create one interactively with gpg --full-generate-key and choose an RSA signing key of at least 3072 bits. Verify the full primary fingerprint independently. Plan renewal before expiry. The publisher deliberately rejects silent key replacement.
 
-The publisher has no remote credentials. Protect the release branch and review changes to the verifier, vendor trust anchors and catalog. Run the fixture tests on every change. Before public distribution, confirm the publication terms and the actual program on hardware. Test on an isolated host first.
+The installation guide is planned for https://storcli-apt.org. The APT origin and installer use https://repo.storcli-apt.org. The publisher has no remote credentials. Protect the release branch and review changes to the verifier, vendor trust anchors and catalog. Run the fixture tests on every change. Before public distribution, confirm the publication terms and the actual program on hardware. Test on an isolated host first.
+
+## Qualify a new build
+
+In a separate disposable checkout, stage a candidate with a throwaway signing key and only the suites to test. The catalog source SHA256 identifies the vendor ZIP. Use a local, isolated feed for testing. Never copy the disposable key or its signed repository into production. Repeat the checks in [COMPATIBILITY.md](COMPATIBILITY.md) with the actual program. Under the matching source record in `catalog.json`, add a `tested` entry keyed by the numeric revision as a string. Its `sha256` is the tested .deb digest from `repository/releases.json`, and its `suites` list contains only successful Ubuntu targets. A source digest alone never enables a package.
+
+The export checks the exact package digest and each requested suite. If the production build differs from the tested package, compare the build tools and files, then retest the resulting bytes. Never change the recorded hash just to pass the check. A published version is immutable.
 
 ## Build on the release machine
 
@@ -15,14 +21,17 @@ The publisher has no remote credentials. Protect the release branch and review c
 ~~~bash
 set -e
 read -r -p 'Full APT signing fingerprint ' STORCLI_FINGERPRINT
-read -r -p 'Canonical https package origin without trailing slash ' STORCLI_ORIGIN
+STORCLI_ORIGIN=https://repo.storcli-apt.org
 export STORCLI_FINGERPRINT STORCLI_ORIGIN
 read -r -p 'Absolute path of reviewed vendor ZIP ' input_zip
 python3 scripts/publish.py "$input_zip" --fingerprint "$STORCLI_FINGERPRINT" --suites jammy
 python3 scripts/export.py
 git add -- repository/ catalog.json
 git diff --cached --stat
+git ls-files 'repository/dists/*/Release.gpg'
 ~~~
+
+Confirm all five detached signatures are staged alongside the inline signatures, public key, package pool, indices and release catalog. Verify a clean checkout before hosting.
 
 For an approved five-suite release use --suites bionic focal jammy noble resolute. Repeat the publisher for additional ZIPs. The first packaging revision is 1. If the packaging needs a change or a new suite qualifies later, increment --revision and list all intended suites for the new revision. Old versions remain available. Never reuse a published version. If the process is interrupted during the directory swap, restore the previously committed tree in a clean checkout before trying again.
 

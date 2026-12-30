@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from pathlib import Path
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from fixtures import ROOT, archive, publish, inputs, vendor
-from export import export, render_installer
+from export import ORIGIN, check_tested, export, render_installer
 
 
 class ArchiveTests(unittest.TestCase):
@@ -32,6 +33,7 @@ class ArchiveTests(unittest.TestCase):
         rows = publish.catalog(ROOT/'catalog.json')
         self.assertTrue({37, 38, 39, 40}.issubset({r['phase'] for r in rows}))
         self.assertEqual(set(archive.SUITES), set(publish.GLIBC))
+        self.assertEqual(ORIGIN, 'https://repo.storcli-apt.org')
 
     def test_reject_unknown_zip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -63,6 +65,22 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'synthetic fixture'):
                 export(repo,root/'dist',publish.catalog(ROOT/'catalog.json'),fp,'https://repo.example.org')
             self.assertFalse((root/'dist').exists())
+            records = [dict(row, tested={}) for row in records]
+            with self.assertRaisesRegex(ValueError,'Untested'):
+                check_tested([r1], records)
+            for source, package in zip(records, [r1, r2]):
+                source['tested']['1'] = dict(sha256=package['sha256'], suites=package['suites'])
+            for changes in [dict(suites=['noble']), dict(sha256='a'*64),
+                            dict(version=r1['upstream']+'-2')]:
+                with self.assertRaisesRegex(ValueError,'Untested'):
+                    check_tested([dict(r1, **changes)], records)
+            check_tested([dict(r1, suites=['jammy'])], records)
+            # A fresh hosting checkout must contain all signatures and package files.
+            shutil.copyfile(ROOT/'.gitignore', root/'.gitignore')
+            subprocess.run(['git','init','-q'],cwd=root,check=True)
+            subprocess.run(['git','add','--','repository/'],cwd=root,check=True)
+            tracked = subprocess.check_output(['git','ls-files'],cwd=root).decode().splitlines()
+            self.assertEqual(set(tracked), {str(p.relative_to(root)) for p in repo.rglob('*') if p.is_file()})
             self.assertEqual([r2,r1],export(repo,root/'dist',records,fp,'https://repo.example.org'))
             self.assertTrue((root/'dist'/r1['file']).exists())
             script = (root/'dist/install.sh').read_bytes()

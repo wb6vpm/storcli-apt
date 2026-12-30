@@ -27,12 +27,22 @@ def catalog(path):
     require(isinstance(records,list) and records, 'Expected at least one catalog row')
     seen = set()
     for r in records:
-        require(set(r)=={'phase','version','sha256','date'}, 'Unexpected release fields')
+        require(isinstance(r,dict) and set(r)-{'tested'}=={'phase','version','sha256','date'},
+                'Unexpected release fields')
         require(type(r['phase']) is int and 0 < r['phase'] < 10000
                 and re.fullmatch(vendor.V, r['version'])
                 and re.fullmatch('[0-9a-f]{64}',r['sha256'])
                 and datetime.date.fromisoformat(r['date']).isoformat()==r['date'],
                 'Invalid release metadata')
+        tested = r.get('tested', {})
+        require(isinstance(tested,dict), 'Invalid test results')
+        for revision, result in tested.items():
+            require(re.fullmatch('[1-9][0-9]{0,3}', revision)
+                    and isinstance(result,dict) and set(result)=={'sha256','suites'}
+                    and isinstance(result['sha256'],str) and re.fullmatch('[0-9a-f]{64}',result['sha256'])
+                    and isinstance(result['suites'],list) and result['suites']
+                    and all(s in GLIBC for s in result['suites'])
+                    and len(set(result['suites']))==len(result['suites']), 'Invalid tested package or suite')
         keys = {r['phase'],r['version'],r['sha256']}
         require(not seen.intersection(keys), 'Duplicate release')
         seen.update(keys)

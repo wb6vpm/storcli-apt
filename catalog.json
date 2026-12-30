@@ -1,6 +1,74 @@
 [
-  {"phase":40,"version":"007.3909.0000","date":"2026-10-30","sha256":"5152a2360b0d885770158d0f57bbcb40d047af30a9815bd23063555cdc09e414"},
-  {"phase":39,"version":"007.3811.0000","date":"2026-07-22","sha256":"8487c1d099b451b2045e0d615cb081cba354891ee663cb30b621f2f51c94a40d"},
-  {"phase":38,"version":"007.3703.0000.0000","date":"2026-01-20","sha256":"d0f6065d3ed2993d64eaa1df274f08c624d4dc61bcdd802a1afdb552f0b6b511"},
-  {"phase":37,"version":"007.3603.0000.0000","date":"2025-10-30","sha256":"aa864c1055eb1488368593f72c0d064177fc53bd5857e4ac126a2b5a1784b754"}
+  {
+    "phase": 40,
+    "version": "007.3909.0000",
+    "date": "2026-10-30",
+    "sha256": "5152a2360b0d885770158d0f57bbcb40d047af30a9815bd23063555cdc09e414",
+    "tested": {
+      "1": {
+        "sha256": "62f32cdd8539e62b65c2a0e56cdca0e028d5d13dc5168c429e2ce474e66323db",
+        "suites": [
+          "bionic",
+          "focal",
+          "jammy",
+          "noble",
+          "resolute"
+        ]
+      }
+    }
+  },
+  {
+    "phase": 39,
+    "version": "007.3811.0000",
+    "date": "2026-07-22",
+    "sha256": "8487c1d099b451b2045e0d615cb081cba354891ee663cb30b621f2f51c94a40d",
+    "tested": {
+      "1": {
+        "sha256": "ddc49edf2f1bde0cc9880b83e6cbf5e135ab340bdd155d4861f91a733fc22358",
+        "suites": [
+          "bionic",
+          "focal",
+          "jammy",
+          "noble",
+          "resolute"
+        ]
+      }
+    }
+  },
+  {
+    "phase": 38,
+    "version": "007.3703.0000.0000",
+    "date": "2026-01-20",
+    "sha256": "d0f6065d3ed2993d64eaa1df274f08c624d4dc61bcdd802a1afdb552f0b6b511",
+    "tested": {
+      "1": {
+        "sha256": "3eb9ad6bdde589f01ab81fbda0857a02824ecd49efa7a6b0cc05ad56cc306a74",
+        "suites": [
+          "bionic",
+          "focal",
+          "jammy",
+          "noble",
+          "resolute"
+        ]
+      }
+    }
+  },
+  {
+    "phase": 37,
+    "version": "007.3603.0000.0000",
+    "date": "2025-10-30",
+    "sha256": "aa864c1055eb1488368593f72c0d064177fc53bd5857e4ac126a2b5a1784b754",
+    "tested": {
+      "1": {
+        "sha256": "922336905c28d558455ede58ba3bacadc7f2a1accf3a8d03fa79510816111587",
+        "suites": [
+          "bionic",
+          "focal",
+          "jammy",
+          "noble",
+          "resolute"
+        ]
+      }
+    }
+  }
 ]
