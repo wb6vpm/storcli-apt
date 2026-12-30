@@ -2,7 +2,7 @@
 
 A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Publisher 0.7.0** | [Installation guide](https://storcli-apt.org/) | [Releases](https://repo.storcli-apt.org/)
+**Publisher 0.7.1** | [Installation guide](https://storcli-apt.org/) | [Releases](https://repo.storcli-apt.org/)
 
 The initial signed release contains P37 through P40 for Ubuntu 18.04, 20.04, 22.04, 24.04 and 26.04 on amd64. See the [test matrix](docs/COMPATIBILITY.md) for the scope of testing. Check Broadcom's release notes for your controller and firmware.
 
@@ -41,11 +41,11 @@ If you installed with the original primary-only keyring, update it before the ne
 )
 ~~~
 
-## Contact
+## Help and bug reports
 
-- For installation help, email [support@storcli-apt.org](mailto:support@storcli-apt.org). Include the Ubuntu release, StorCLI version and error message.
-- For packaging and repository questions, email [maintainer@storcli-apt.org](mailto:maintainer@storcli-apt.org).
-- Report vulnerabilities privately to [security@storcli-apt.org](mailto:security@storcli-apt.org). See [SECURITY.md](SECURITY.md) before sharing logs.
+For installation help, package bugs or repository questions, [search GitHub Issues](https://github.com/wb6vpm/storcli-apt/issues). If there's no match, [open an issue](https://github.com/wb6vpm/storcli-apt/issues/new) with your Ubuntu release, StorCLI version and exact error. Remove serial numbers, private hostnames and credentials from logs.
+
+Report suspected security problems privately to [security@storcli-apt.org](mailto:security@storcli-apt.org). See [SECURITY.md](SECURITY.md) before sharing logs.
 
 ## No warranty
 
@@ -69,8 +69,6 @@ bash install.sh --suite jammy --latest
 ~~~
 
 Omit the suite to auto-detect Ubuntu. An explicit suite must match the server. Select one version at a time. An exact version remains eligible for future upgrades unless held. The installer applies a requested hold after confirming the installed version. Remove an existing hold before asking for another version. Choosing an older version explicitly can downgrade the package. The installer checks existing key and source files before changing them. It refreshes only this feed and scopes installation to it. If a dependency is missing, install it from Ubuntu first.
-
-[Browse issues](https://github.com/wb6vpm/storcli-apt/issues) or [open a report](https://github.com/wb6vpm/storcli-apt/issues/new). Remove device serial numbers, private hostnames and credentials from logs.
 
 ## Standalone downloads
 

@@ -6,4 +6,4 @@ Include the affected version, Ubuntu release, the URL or command you used, what 
 
 Remove passwords, keys, tokens, serial numbers, internal hostnames and other identifying details from any examples. For sensitive material, start with a short description and ask how to share the details.
 
-For installation help, email [support@storcli-apt.org](mailto:support@storcli-apt.org). For questions about package maintenance or release scheduling, email [maintainer@storcli-apt.org](mailto:maintainer@storcli-apt.org).
+For installation help, package bugs and release questions, use [GitHub Issues](https://github.com/wb6vpm/storcli-apt/issues).
