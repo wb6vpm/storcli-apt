@@ -186,8 +186,22 @@ def release(suite, stamp, packages, compressed):
 
 def sign(data, fingerprint, inline=False):
     flags = ["--clearsign"] if inline else ["--armor", "--detach-sign"]
-    return subprocess.check_output([SIGN_TOOL, "--no-options", "--batch", "--local-user", fingerprint,
-                                    "--digest-algo", "SHA256", "--output", "-", *flags], input=data)
+    sub = os.environ.get("STORCLI_SIGNING_SUBKEY")
+    secret = os.environ.get("STORCLI_PASSPHRASE_FILE")
+    require(not secret or sub, "Automated signing requires an explicit subkey")
+    if sub is not None:
+        require(re.fullmatch("[0-9A-F]{40}", sub) and sub != fingerprint,
+                "Use a signing subkey fingerprint distinct from the primary")
+    # The exclamation mark disables GnuPG's automatic signing-key selection.
+    args = [SIGN_TOOL, "--no-options", "--batch", "--local-user", (sub or fingerprint) + "!",
+            "--digest-algo", "SHA256", "--output", "-"]
+    if secret:
+        path = Path(secret)
+        require(path.is_absolute() and path.resolve() == path and path.is_file()
+                and path.stat().st_uid == os.geteuid() and not (path.stat().st_mode & 0o077)
+                and 0 < path.stat().st_size <= 4096, "Invalid signing credential file")
+        args += ["--pinentry-mode", "loopback", "--passphrase-file", str(path)]
+    return subprocess.check_output([*args, *flags], input=data)
 
 
 def verifier(repo, fingerprint, home):
@@ -213,7 +227,9 @@ def verifier(repo, fingerprint, home):
                    if s.startswith("[GNUPG:] ")]
         valid = [s for s in signals if s[0] == "VALIDSIG"]
         require(result.returncode == 0 and len(valid) == 1 and fingerprint in (valid[0][1], valid[0][-1])
-                and valid[0][8] in ("8", "9", "10") and any(s[0] == "GOODSIG" for s in signals),
+                and valid[0][8] in ("8", "9", "10") and any(s[0] == "GOODSIG" for s in signals)
+                and not any(s[0] in ("EXPSIG","EXPKEYSIG","REVKEYSIG","BADSIG","ERRSIG",
+                                     "KEYEXPIRED","SIGEXPIRED") for s in signals),
                 f"Invalid release signature: {signature}")
         return result.stdout
     return check

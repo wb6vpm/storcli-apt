@@ -44,6 +44,21 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render_installer(origin, installer)
 
+    def test_exact_signer(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(subprocess, 'check_output') as invoke:
+            archive.sign(b'data', 'A'*40)
+            self.assertIn('A'*40+'!', invoke.call_args.args[0])
+            for invalid in ('', 'B', 'A'*40, 'B'*40+'!'):
+                with patch.dict(os.environ, STORCLI_SIGNING_SUBKEY=invalid):
+                    with self.assertRaises(ValueError):
+                        archive.sign(b'data', 'A'*40)
+            with patch.dict(os.environ, STORCLI_SIGNING_SUBKEY='B'*40):
+                archive.sign(b'data', 'A'*40)
+                self.assertIn('B'*40+'!', invoke.call_args.args[0])
+            with patch.dict(os.environ, STORCLI_PASSPHRASE_FILE='/nonexistent'):
+                with self.assertRaises(ValueError):
+                    archive.sign(b'data', 'A'*40)
+
     def test_catalog(self):
         rows = publish.catalog(ROOT/'catalog.json')
         self.assertTrue({37, 38, 39, 40}.issubset({r['phase'] for r in rows}))

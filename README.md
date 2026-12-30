@@ -2,7 +2,7 @@
 
 A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Publisher 0.6.5** | [Installation guide](https://storcli-apt.org/) | [Releases](https://repo.storcli-apt.org/)
+**Publisher 0.7.0** | [Installation guide](https://storcli-apt.org/) | [Releases](https://repo.storcli-apt.org/)
 
 The initial signed release contains P37 through P40 for Ubuntu 18.04, 20.04, 22.04, 24.04 and 26.04 on amd64. See the [test matrix](docs/COMPATIBILITY.md) for the scope of testing. Check Broadcom's release notes for your controller and firmware.
 

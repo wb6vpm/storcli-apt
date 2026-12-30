@@ -85,6 +85,14 @@ Verify you can recover the key in a separate trusted environment, then unmount t
 
 See the GnuPG manual for [key generation](https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html), [terminal setup](https://www.gnupg.org/documentation/manuals/gnupg/Invoking-GPG_002dAGENT.html), and [signing and backup commands](https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html).
 
+## Signing subkeys and unattended releases
+
+The private release workflow checks the Broadcom catalog and rehearses candidates in isolated Ubuntu environments. Its test key has no release authority. Production signing remains on a separate maintainer-controlled system. Do not run a general-purpose Actions runner on the signer.
+
+The primary fingerprint stays fixed. By default the publisher explicitly signs with the primary. For automated publication set STORCLI_SIGNING_SUBKEY to the full uppercase fingerprint of a locally provisioned signing subkey. GnuPG must use that exact key. If the subkey is protected, STORCLI_PASSPHRASE_FILE can point to a private credential file on the signer. Never set this to the primary key passphrase, commit credentials, or export the primary secret to a runner. The signed result must verify under the trusted primary.
+
+Adding a subkey changes the public certificate. First verify the binding and distribute the expanded public keyring while the old signed metadata is still valid. Update the installer digest and guide together. Existing installations must refresh /etc/apt/keyrings/storcli-archive-keyring.gpg before switching signers. Verify the primary fingerprint and the new SHA-256 independently. APT will reject a signature made with a subkey absent from its local keyring. Normal release export refuses unplanned key changes.
+
 ## Qualify a new build
 
 Obtain the classic StorCLI ZIP directly from [Broadcom](https://www.broadcom.com/support/download-search) and keep it outside Git. Check its SHA256 against a reviewed source record in `catalog.json`. Add a record for each new upstream release. Review any upstream signing key change independently.
