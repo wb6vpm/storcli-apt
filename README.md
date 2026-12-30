@@ -2,7 +2,7 @@
 
 A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Private review 0.6.3.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
+**Private review 0.6.4.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
 
 ## Contact
 
@@ -41,7 +41,7 @@ After launch, browse [StorCLI releases](https://repo.storcli-apt.org/) on the pa
 
 Compare the downloaded file with the **Download SHA-256** for that version. The **Broadcom SHA-256** covers the original, signature-verified Ubuntu `_all.deb` in the vendor ZIP. The project rebuilds package metadata and adds a symlink, so the two files have different digests.
 
-Use **Original Broadcom ZIP** to download that version directly from Broadcom. Expand **Verify authenticity** to see all four SHA-256 values and the exact Bash commands for that version. They verify the original ZIP, the original signed Ubuntu package, the rebuilt download and the executable shared by both packages. The commands pin the public key and signer and compare both copies of `storcli64` without running them. Broadcom's signature covers the original Ubuntu package only. Our project calculates these hashes. Verify the vendor signing fingerprint independently when establishing trust.
+Choose **Download original ZIP** for the unmodified file on our archive or **Broadcom** for the same file from the vendor. We also publish [ZIP checksums](https://archive.storcli-apt.org/SHA256SUMS). Expand **Verify authenticity** to see all four SHA-256 values and the exact Bash commands for that version. They verify the original ZIP, the original signed Ubuntu package, the rebuilt download and the executable shared by both packages. The commands pin the public key and signer and compare both copies of `storcli64` without running them. Broadcom's signature covers the original Ubuntu package only. Our project calculates these hashes. Verify the vendor signing fingerprint independently when establishing trust.
 
 ## On a client
 

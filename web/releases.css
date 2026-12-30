@@ -199,14 +199,16 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
 }
 
 /* Keep the two quick hashes visible and expand details below the selected build. */
-.verify-toggle,.vendor-link,.copy-hash,.terminal-bar,.terminal-bar button {
+.verify-toggle,.zip-links,.zip-links a,.copy-hash,.terminal-bar,.terminal-bar button {
   display:flex;align-items:center;gap:5px
 }
-.verify-toggle,.vendor-link {font:600 .85rem/1.4 system-ui;color:#174ccd;min-height:28px;margin-top:5px}
+.verify-toggle {font:600 .85rem/1.4 system-ui;color:#174ccd;min-height:28px;margin-top:5px}
 .verify-toggle:hover,.terminal-bar button:hover,.copy-hash:hover code {text-decoration:underline}
 .verify-toggle svg,.vendor-link svg,.terminal-bar svg,.copy-hash svg {width:16px;height:16px}
 .verify-toggle[aria-expanded="true"] svg {transform:rotate(180deg)}
-.vendor-link {justify-content:flex-end}
+.zip-links {justify-content:flex-end;gap:0 12px;flex-wrap:wrap;margin-top:5px;font-size:.8rem;font-weight:600}
+.zip-links a {min-height:28px;gap:2px;color:#174ccd}
+.zip-links .download-zip + .vendor-link {color:#405777;font-weight:500}
 .download-deb {background:var(--blue);border-color:var(--blue);color:white}
 .download-deb:hover:not(:disabled) {background:#1742bf;border-color:#1742bf}
 .verifying,.verification-row {background:#f6f9ff}
@@ -233,19 +235,24 @@ h2 {font-size:1.5rem;letter-spacing:-.035em;line-height:1.2}
   .releases {table-layout:fixed}
   .releases th:nth-child(1) {width:21%}
   .releases th:nth-child(2) {width:7%}
-  .releases th:nth-child(3) {width:13%}
+  .releases th:nth-child(3) {width:12%}
   .releases th:nth-child(4),.releases th:nth-child(5) {width:17.5%}
-  .releases th:nth-child(6) {width:24%}
+  .releases th:nth-child(6) {width:25%}
   td:first-child {white-space:normal}
   td:first-child:not([colspan]) {overflow-wrap:anywhere;letter-spacing:-.02em}
   .verification {letter-spacing:normal}
+}
+@media(min-width:1051px) and (max-width:1180px) {
+  .zip-links {column-gap:9px}
+  .download-zip + .vendor-link svg {display:none}
 }
 @media(max-width:1050px) {
   .releases tr.verifying {border-radius:11px 11px 0 0;border-bottom:0;margin-bottom:0;padding-bottom:5px}
   .releases tr.verification-row {margin-top:0;border-top:0;border-radius:0 0 11px 11px}
   .verification {padding:0 0 4px}
-  .verify-toggle,.vendor-link {min-height:38px;margin-top:2px}
-  .vendor-link {justify-content:center}
+  .verify-toggle,.zip-links {margin-top:2px}
+  .verify-toggle,.zip-links a {min-height:40px}
+  .zip-links {justify-content:center;font-size:.85rem;column-gap:16px}
   .file-hash {display:block}
   .copy-hash {width:100%;margin-top:4px}
 }

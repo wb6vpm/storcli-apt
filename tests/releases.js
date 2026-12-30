@@ -63,6 +63,24 @@ async function assertCopy(ui, button, text) {
   assert.deepEqual(ui.copied, [text]);
 }
 
+function checkZipLinks(actions, phase, archived) {
+  const zip = 'STORCLI_SAS3.5_P' + phase + '.zip';
+  const links = actions.children[1].children;
+  assert.equal(links.length, archived ? 2 : 1);
+  assert.equal(links[0].text, 'Download original ZIP');
+  if (archived) {
+    assert.equal(links[0].href, 'https://archive.storcli-apt.org/' + zip);
+    assert.equal(links[0].download, zip);
+    assert(links[0]['aria-label'].includes('P' + phase + ' from the StorCLI APT archive'));
+    assert.equal(links[1].text, 'Broadcom');
+  }
+  const vendor = links.at(-1);
+  assert.equal(vendor.href, 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
+    'host-bus-adapters-common-files/sas_sata_nvme_12g_p' + phase + '/' + zip);
+  assert(vendor['aria-label'].includes('P' + phase + ' directly from Broadcom'));
+  assert(links.every(link => link.rel === 'noreferrer'));
+}
+
 async function check(ui, suite, expected) {
   const rows = ui.versionsList.children;
   const query = suite ? '?suite=' + suite : '';
@@ -95,11 +113,11 @@ async function check(ui, suite, expected) {
     assert(!detail.hidden);
     assert.equal(verify['aria-expanded'], 'true');
     const zip = 'STORCLI_SAS3.5_P' + row.phase + '.zip';
-    assert.equal(actions.children[1].href, 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
-      'host-bus-adapters-common-files/sas_sata_nvme_12g_p' + row.phase + '/' + zip);
+    checkZipLinks(actions, row.phase, true);
     const section = detail.children[0].children[0];
     const hashes = section.children[2].children;
     assert.equal(hashes.length, 4);
+    assert(hashes[0].text.includes(zip));
     const expectedHashes = [row.source_sha256, row.vendor_deb_sha256, row.sha256, row.executable_sha256];
     for (const [i, item] of hashes.entries()) {
       assert(item.text.includes(expectedHashes[i]));
@@ -134,11 +152,19 @@ async function check(ui, suite, expected) {
 }
 
 async function test() {
+  for (const phase of [36, 37, 38, 39, 40, 41, 100]) {
+    const archived = [37, 38, 39, 40].includes(phase);
+    const {versionsList} = page({...catalog, rows:[{...newer, phase}]});
+    const [row, detail] = versionsList.children;
+    checkZipLinks(row.children[5], phase, archived);
+    assert.equal(detail.text.includes('our archive'), archived);
+  }
   for (const bad of [{phase:'40;whoami'}, {executable_sha256:null}, {version:newer.version+';whoami'},
                      {source_sha256:'?'}, {upstream:'007.3909.0000;foo'}]) {
     const invalid = page({...catalog, rows:[{...newer, ...bad}]});
     assert.equal(invalid.versionsList.children.length, 1);
     assert(invalid.versionsList.text.includes('Verification unavailable'));
+    assert.equal(invalid.versionsList.children[0].children[5].children.length, 1);
   }
   const ui = page(catalog);
   assert(ui.preview.hidden);
@@ -161,7 +187,9 @@ async function test() {
     const preview = page({...catalog, preview:true, previewPackages:attached, guide:'../'}, '?suite=jammy');
     assert(!preview.preview.hidden);
     assert.equal(preview.latest.hidden, !attached);
-    const [select, download] = preview.versionsList.children[0].children[5].children[0].children;
+    const actions = preview.versionsList.children[0].children[5];
+    const [select, download] = actions.children[0].children;
+    checkZipLinks(actions, newer.phase, true);
     assert.equal(select.href, 'https://preview.example/?suite=jammy&version=' + newer.version + '#install');
     if (attached) {
       const local = '../preview-packages/' + filename(newer);

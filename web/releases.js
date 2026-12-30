@@ -105,6 +105,30 @@ echo 'P${row.phase} verified. The Broadcom signature is valid and both executabl
 STORCLI_VERIFY`;
 }
 
+// Add a phase only after checking the public archive copy against catalog.json.
+const archivedPhases = new Set([37, 38, 39, 40]);
+
+function addZipLinks(cell, phase, zip) {
+  const upstream = 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
+    'host-bus-adapters-common-files/sas_sata_nvme_12g_p' + phase + '/' + zip;
+  const links = add(cell, 'div', '', 'zip-links');
+  const archived = archivedPhases.has(phase);
+  if (archived) {
+    const archive = add(links, 'a', 'Download original ZIP', 'download-zip');
+    archive.href = 'https://archive.storcli-apt.org/' + zip;
+    archive.download = zip;
+    archive.rel = 'noreferrer';
+    archive.title = zip + ' from archive.storcli-apt.org';
+    archive.setAttribute('aria-label', 'Download original ZIP for P' + phase + ' from the StorCLI APT archive');
+  }
+  const vendor = add(links, 'a', archived ? 'Broadcom' : 'Download original ZIP', 'vendor-link');
+  vendor.href = upstream;
+  vendor.rel = 'noreferrer';
+  vendor.title = zip + ' from docs.broadcom.com';
+  vendor.setAttribute('aria-label', 'Download original ZIP for P' + phase + ' directly from Broadcom');
+  icon(vendor, 'external');
+}
+
 function addVerification(row, tr, version, cell, download) {
   const digests = [row.source_sha256, row.vendor_deb_sha256, row.sha256, row.executable_sha256];
   if (!Number.isSafeInteger(row.phase) || row.phase < 1 ||
@@ -116,13 +140,7 @@ function addVerification(row, tr, version, cell, download) {
   }
   const zip = 'STORCLI_SAS3.5_P' + row.phase + '.zip';
   const original = 'storcli_' + row.upstream + '_all.deb';
-  const link = add(cell, 'a', 'Original Broadcom ZIP', 'vendor-link');
-  link.href = 'https://docs.broadcom.com/docs-and-downloads/host-bus-adapters/' +
-    'host-bus-adapters-common-files/sas_sata_nvme_12g_p' + row.phase + '/' + zip;
-  link.rel = 'noreferrer';
-  link.title = zip + ' from docs.broadcom.com';
-  link.setAttribute('aria-label', 'Original Broadcom ZIP for P' + row.phase);
-  icon(link, 'external');
+  addZipLinks(cell, row.phase, zip);
 
   const togglePanel = add(version, 'button', 'Verify authenticity', 'verify-toggle');
   togglePanel.type = 'button';
@@ -144,12 +162,14 @@ function addVerification(row, tr, version, cell, download) {
   const panel = add(wide, 'section', '', 'verification');
   panel.setAttribute('aria-label', 'Verify StorCLI ' + row.version);
   add(panel, 'h2', 'P' + row.phase + ' checksums');
-  add(panel, 'p', 'We calculated these SHA-256 hashes from the files below. Broadcom signed the original Ubuntu package. We changed the packaging and kept the executable byte for byte.');
+  add(panel, 'p', 'We calculated these SHA-256 checksums. ' +
+    (archivedPhases.has(row.phase) ? 'The ZIP checksum applies to both our archive and the direct Broadcom download. ' : '') +
+    'Broadcom signed the Ubuntu package inside the ZIP. We repackaged it for amd64 without changing the executable.');
   const hashes = add(panel, 'div', '', 'checksums');
   for (const [name, file, digest] of [
     ['Original Broadcom ZIP', zip, row.source_sha256],
     ['Original Ubuntu package', original, row.vendor_deb_sha256],
-    ['StorCLI APT download', download, row.sha256],
+    ['StorCLI APT package', download, row.sha256],
     ['Executable in both packages', 'storcli64', row.executable_sha256]
   ]) {
     const item = add(hashes, 'div', '', 'file-hash');
@@ -202,8 +222,8 @@ function start({rows, systems, origin, guide, preview, previewPackages}) {
   el('preview').hidden = !preview;
   if (preview) {
     el('state').textContent = previewPackages
-      ? 'Downloads are test builds. The public APT repository is offline.'
-      : 'Downloads and APT installation are unavailable in this preview.';
+      ? 'The .deb downloads are test builds. The public APT repository is offline.'
+      : 'The .deb downloads and APT installation are unavailable in this preview.';
     el('latestUrl').querySelector('span').textContent = 'Copy planned latest URL';
   }
   system.add(new Option('All Ubuntu LTS releases', 'auto'));
