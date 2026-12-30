@@ -1,8 +1,8 @@
 # storcli-apt
 
-A maintainer builds the classic StorCLI 007.x package once and publishes a signed APT repository. Each supported Ubuntu suite lists every approved version. A server uses its existing APT client. Package installation adds the executable and a symlink. There is no new service, download hook or local package builder.
+A maintainer builds each classic StorCLI 007.x package once and publishes it to a signed APT repository. Each Ubuntu suite lists only the versions approved for that release. Installation uses the server's existing APT client and adds the executable and a symlink. There is no new service, download hook or local package builder.
 
-**Private review 0.3.1.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
+**Private review 0.4.0.** The planned guide is https://storcli-apt.org and the APT origin is https://repo.storcli-apt.org. The feed is not live. The four P37 through P40 packages passed isolated Ubuntu software tests. Production signing, controller checks and an HTTPS installation are pending.
 
 ## No warranty
 
@@ -52,7 +52,9 @@ Run sudo apt-mark unhold storcli to accept upgrades again. Review any downgrade 
 
 ## On the publishing machine
 
-Use [the release procedure](docs/RELEASE.md) and [the testing matrix](docs/COMPATIBILITY.md). A release contains a pool of immutable .deb files and signed indices for bionic, focal, jammy, noble and resolute. The website uses an independent snapshot for documentation. Existing clients receive updates whenever a new signed release is deployed.
+Use [the release procedure](docs/RELEASE.md) and [the testing matrix](docs/COMPATIBILITY.md). This repository holds the publisher source, tests and qualification records. Keep binaries out of its Git history. The publisher stages signed packages and suite indices locally in the ignored `repository/` directory. The ignored `dist/` directory is for optional local exports.
+
+The private `storcli-apt-repo` checkout holds the complete package deployment under `public/`. The separate private `storcli-apt-website` checkout builds the guide from the publisher source and verified deployment metadata. Existing clients can get new releases through APT as soon as the package host updates.
 
 ## Reproduce the tests
 

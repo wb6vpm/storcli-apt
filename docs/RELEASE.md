@@ -1,54 +1,98 @@
 # Publish a release
 
-## Prepare once
+## Prepare the release machine
 
-Use a clean, trusted checkout on a dedicated amd64 machine with Python 3.10+, GNU binutils, dpkg-deb, Git and GnuPG 2. Work as an unprivileged maintainer. Keep the private signing key and backups outside the checkout and hosting environment. Use a dedicated passphrase-protected APT signing identity compatible with all supported clients. For example, create one interactively with gpg --full-generate-key and choose an RSA signing key of at least 3072 bits. Verify the full primary fingerprint independently. Plan renewal before expiry. The publisher deliberately rejects silent key replacement.
+Use clean, up-to-date checkouts in adjacent directories on a trusted amd64 machine. Work as an unprivileged maintainer with Python 3.10+, GNU binutils, dpkg-deb, Git and GnuPG 2.
 
-The installation guide is planned for https://storcli-apt.org. The APT origin and installer use https://repo.storcli-apt.org. The publisher has no remote credentials. Protect the release branch and review changes to the verifier, vendor trust anchors and catalog. Run the fixture tests on every change. Before public distribution, confirm the publication terms and the actual program on hardware. Test on an isolated host first.
+| Checkout | Contents and destination |
+| --- | --- |
+| `wb6vpm/storcli-apt` | Publisher source, tests and reviewed catalog intended for public access. Keep binaries out of Git. The ignored `repository/` holds local staging and `dist/` holds optional local exports. |
+| `wb6vpm/storcli-apt-repo` | Private deployment history. Only `public/` goes to https://repo.storcli-apt.org, including the signed archive, public key and rendered installer. |
+| `wb6vpm/storcli-apt-website` | Private guide source and release snapshot. Its own `dist/` goes to https://storcli-apt.org. |
+
+Pass the deployment checkout root containing the tracked `.storcli-apt-repo` marker to `--restore` and `--deployment`. Keep the marker outside `public/`.
+
+Keep the private signing key and backups outside all three checkouts and hosting environments. For example, run `gpg --full-generate-key` to create a dedicated passphrase-protected RSA signing key of at least 3072 bits. Verify the full primary fingerprint independently. Plan renewal before expiry. The publisher rejects silent key replacement.
+
+Protect the release branches. Review changes to the verifier, vendor trust anchors and catalog. Run the fixture tests on each change and confirm publication terms before public distribution.
 
 ## Qualify a new build
 
-In a separate disposable checkout, stage a candidate with a throwaway signing key and only the suites to test. The catalog source SHA256 identifies the vendor ZIP. Use a local, isolated feed for testing. Never copy the disposable key or its signed repository into production. Repeat the checks in [COMPATIBILITY.md](COMPATIBILITY.md) with the actual program. Under the matching source record in `catalog.json`, add a `tested` entry keyed by the numeric revision as a string. Its `sha256` is the tested .deb digest from `repository/releases.json`, and its `suites` list contains only successful Ubuntu targets. A source digest alone never enables a package.
+Obtain the classic StorCLI ZIP directly from [Broadcom](https://www.broadcom.com/support/download-search) and keep it outside Git. Check its SHA256 against a reviewed source record in `catalog.json`. Add a record for each new upstream release. Review any upstream signing key change independently.
 
-The export checks the exact package digest and each requested suite. If the production build differs from the tested package, compare the build tools and files, then retest the resulting bytes. Never change the recorded hash just to pass the check. A published version is immutable.
+In a separate disposable checkout, use the publisher command below with a throwaway key and the suites under test. Repeat the [compatibility checks](COMPATIBILITY.md) against that isolated feed, including a read-only query on representative hardware. Keep the disposable key and test archive out of production.
 
-## Build on the release machine
+Under the matching source record in `catalog.json`, add a `tested` entry keyed by the packaging revision as a string. Record the tested package SHA256 from `repository/releases.json` and list only successful suites. Review and commit catalog changes in the publisher. Export checks the exact package digest and every selected suite. If the build differs, compare tools and files and retest the resulting bytes.
 
-1. Obtain the classic StorCLI ZIP directly from [Broadcom](https://www.broadcom.com/support/download-search). Keep it outside Git. Check its SHA256 against a reviewed source record. The input catalog is separate from the list of packages you have published. Add one row for any new release. Require independent review for any upstream signing key change.
-2. Start from the latest signed repository tree. For a first release the repository/ directory should be absent. Check that no uncommitted changes would be lost. Test each intended suite and confirm the native executable works on representative hardware. Select only suites that passed. The following example stages one release for Jammy.
-3. Supply the full primary fingerprint, without spaces. Unlock the signing key locally if required.
+## Restore the previous release
+
+Start in `storcli-apt`. Set these values in the same shell for both the first release and subsequent updates. Use the full primary fingerprint without spaces.
 
 ~~~bash
 set -e
 read -r -p 'Full APT signing fingerprint ' STORCLI_FINGERPRINT
 STORCLI_ORIGIN=https://repo.storcli-apt.org
 export STORCLI_FINGERPRINT STORCLI_ORIGIN
-read -r -p 'Absolute path of reviewed vendor ZIP ' input_zip
-python3 scripts/publish.py "$input_zip" --fingerprint "$STORCLI_FINGERPRINT" --suites jammy
-python3 scripts/export.py
-git add -- repository/ catalog.json
-git diff --cached --stat
-git ls-files 'repository/dists/*/Release.gpg'
+git status --short
+git -C ../storcli-apt-repo status --short
 ~~~
 
-Confirm all five detached signatures are staged alongside the inline signatures, public key, package pool, indices and release catalog. Verify a clean checkout before hosting.
+For the first release, start with no `repository/` directory and skip the restore command. For an existing feed, restore the last signed archive from the private deployment checkout before adding packages to a fresh publisher checkout.
 
-For an approved five-suite release use --suites bionic focal jammy noble resolute. Repeat the publisher for additional ZIPs. The first packaging revision is 1. If the packaging needs a change or a new suite qualifies later, increment --revision and list all intended suites for the new revision. Old versions remain available. Never reuse a published version. If the process is interrupted during the directory swap, restore the previously committed tree in a clean checkout before trying again.
+~~~bash
+python3 scripts/export.py --restore ../storcli-apt-repo
+~~~
 
-The publisher verifies the ZIP hash, pinned key, detached vendor signature, package version, architecture, executable format, loader and library requirements. It copies just the signed program into a clean amd64 package. It omits vendor control scripts and the malformed Provides field. It reads back the package and verifies both APT signatures, indices, hashes, key identity and release list in a staging directory before replacing repository/.
+Restore never overwrites existing staging. If `repository/` already exists, confirm it is current before continuing. If unsure, keep it intact and restore in a fresh checkout.
 
-## Deploy after review
+## Stage and export
 
-The package server needs the contents of dist/ at the root of one HTTPS hostname. Deploy all files as one snapshot. Preserve exact response bytes. Avoid redirects to HTML and challenge pages. Use no-cache revalidation for release metadata and immutable caching for the pool. Keep a previous release available for recovery. An unlucky client mid-deploy may need to repeat apt update if its old by-hash URL is no longer served.
+Unlock the production signing key locally if necessary. This example stages one approved build for Jammy.
 
-For future Cloudflare Pages Git integration use a dedicated project connected to the package repository. The build command is python3 scripts/export.py, output directory dist, production branch main. Set STORCLI_FINGERPRINT to the independently verified public fingerprint and STORCLI_ORIGIN to the production HTTPS origin. Both values are public. The build environment needs Python, GnuPG and dpkg-deb. If the builder lacks them, run export on a trusted Linux runner and use a Pages direct upload of dist/ instead. The hosting service never needs signing secrets. Keep automatic previews disabled or private until launch. Never upload build/, the vendor ZIP, a home directory or a signing key.
+~~~bash
+read -r -p 'Absolute path of reviewed vendor ZIP ' input_zip
+python3 scripts/publish.py "$input_zip" --fingerprint "$STORCLI_FINGERPRINT" --suites jammy
+~~~
 
-Once the package host and protected branch are ready, approve the staged package diff, commit it and push through the reviewed branch. Check the HTTPS endpoint from a clean client before updating the separate website snapshot. Check the release fingerprint and key digest over an independent channel. On an existing test client run apt update, apt-cache policy storcli and apt-cache madison storcli. Install, verify the program version and test a subsequent update. APT receives newly published versions independently of changes to the documentation site.
+Use `--suites bionic focal jammy noble resolute` only when all five qualify. Repeat for each ZIP. The first revision defaults to 1. For packaging changes or newly qualified suites, increment `--revision` and list every intended suite for that revision. Published versions are immutable.
 
-## Installer integrity
+The publisher verifies the ZIP digest, pinned vendor key, detached signature, package identity and executable requirements. It repackages only the signed program, omitting vendor control scripts and the malformed `Provides` field. It checks the resulting package, key, catalog, indices and signatures before replacing local staging.
 
-The export step generates install.sh from scripts/install.sh, the package origin and the public key SHA256. The website importer consumes the same template from the reviewed checkout. Use the same STORCLI_ORIGIN for both. Require byte equality with cmp dist/install.sh ../storcli-apt-website/dist/install.sh before deployment. Confirm the file at the HTTPS endpoint has the displayed digest after deploying. If the script changes, publish the website update immediately afterward. Stale commands fail verification until users reload the guide. Package-only updates do not change the script.
+Export the complete verified snapshot to the private checkout. Export preserves previous release records and leaves all Git operations to the maintainer. For a local inspection copy only, `python3 scripts/export.py` writes to the publisher's `dist/`.
+
+~~~bash
+python3 scripts/export.py --deployment ../storcli-apt-repo
+git -C ../storcli-apt-repo add -A -- public/
+git -C ../storcli-apt-repo diff --cached --stat
+git -C ../storcli-apt-repo ls-files 'public/dists/*/Release.gpg'
+~~~
+
+Check all five detached signatures, inline signatures, public key, package pool, indices, catalog and installer. Review the staged files for unexpected content before committing. Never stage the publisher's `repository/`, test output, vendor ZIPs or signing secrets.
+
+## Deploy the package host
+
+When ready to serve the files publicly, connect a dedicated Cloudflare Pages project to the private `storcli-apt-repo` repository. Set the production branch to `main` and the output directory to `public`. Leave the build command empty and turn off preview deployments. A private Git repository does not make deployed files private.
+
+After review, commit the staged deployment in `storcli-apt-repo` and push it separately through the protected branch. Serve the snapshot at the root of the APT origin. Preserve exact bytes, avoid redirects and HTML challenges, revalidate release metadata and cache immutable pool files. A client mid-deploy may need to repeat `apt update` if a previous by-hash URL disappears.
+
+Check the signing fingerprint and key digest through an independent channel. Test the HTTPS installation on a clean Ubuntu client. On an existing test client, run `apt update`, `apt-cache policy storcli` and `apt-cache madison storcli`. Verify the installed program version and a subsequent upgrade before promoting the guide.
+
+## Refresh the guide
+
+From `storcli-apt`, use the same shell, reviewed publisher revision and deployed `public/` snapshot. The website importer runs the trusted publisher verifier. Confirm both installers are byte-identical.
+
+~~~bash
+cd ../storcli-apt-website
+python3 scripts/sync.py ../storcli-apt --deployment ../storcli-apt-repo \
+    --fingerprint "$STORCLI_FINGERPRINT" --origin "$STORCLI_ORIGIN"
+python3 scripts/build.py
+cmp dist/install.sh ../storcli-apt-repo/public/install.sh
+python3 -m unittest discover -s tests -v
+git status --short
+~~~
+
+Review the source ZIP and release list, then commit and push the website snapshot separately. Verify the hosted installer matches the digest shown on the guide. If the installer changes, update the guide immediately after the package host. Stale commands fail verification until users reload. Package-only updates leave the installer unchanged.
 
 ## Recovery
 
-If publication fails, leave the last good snapshot in place and fix the build. A host rollback does not downgrade installed clients. For a bad release, stop rollout, publish a corrected higher revision, and issue explicit downgrade or hold instructions as needed. This initial publisher does not automate emergency withdrawals or key rotation. Periodically monitor key expiry and endpoint freshness. APT Release files have a Date and no Valid-Until deadline.
+Keep the last good deployment available. After an interrupted staging swap, restore from the last good private deployment in a fresh checkout. Rolling back a host leaves installed clients unchanged. For a bad release, stop rollout, publish a corrected higher revision and issue explicit downgrade or hold instructions as needed. Monitor key expiry and endpoint freshness. Emergency withdrawals and key rotation are manual. APT Release files have a date and no `Valid-Until` deadline.

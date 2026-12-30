@@ -170,7 +170,7 @@ def main():
     item = publish(ROOT/'repository',args.zip,catalog(ROOT/'catalog.json'),args.suites,
                    args.revision,args.fingerprint)
     print('Signed storcli='+item['version']+' for '+', '.join(item['suites']))
-    print('Inspect the repository/ diff. Nothing was pushed.')
+    print('Signed local staging only. Verify and export to the separate deployment checkout.')
 
 
 if __name__=='__main__':

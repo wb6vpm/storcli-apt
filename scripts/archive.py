@@ -14,6 +14,7 @@ SIGN_TOOL = "gpg"
 SUITES = ("bionic", "focal", "jammy", "noble", "resolute")
 KEY = "storcli-archive-keyring.gpg"
 CATALOG = "releases.json"
+HOST_FILES = frozenset(("install.sh", "_headers", "404.html"))
 POOL = "pool/main/s/storcli"
 INDEX = "main/binary-amd64"
 FIELDS = {"version", "upstream", "phase", "suites", "file", "sha256", "size", "date", "source_sha256"}
@@ -145,14 +146,16 @@ def serialize(rows):
     return (json.dumps(rows, indent=2, sort_keys=True) + "\n").encode()
 
 
-def verify(repo: Path, fingerprint: str):
-    """Check signatures, trust scope, all indices and all package bytes before import."""
+def verify(repo: Path, fingerprint: str, *, deployed=False):
+    """Verify the signed APT files. Hosting extras are allowlisted, not signed by APT."""
     fingerprint = fingerprint.upper()
     check_root(repo, fingerprint)
     with tempfile.TemporaryDirectory() as home:
         check = verifier(repo, fingerprint, home)
         rows = catalog(repo, check)
         expected = {repo / KEY, repo / CATALOG, repo / (CATALOG + ".asc")}
+        if deployed:
+            expected.update(repo / name for name in HOST_FILES)
         expected.update(repo / r["file"] for r in rows)
         for suite, packages in indices(repo, rows).items():
             base = repo / "dists" / suite

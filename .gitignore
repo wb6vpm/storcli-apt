@@ -1,15 +1,13 @@
 build/
 dist/
+/repository/
 __pycache__/
 *.pyc
 *.deb
-!repository/pool/main/s/storcli/storcli_*_amd64.deb
 *.zip
 *.log
 *.pem
 *.key
 *.gpg
-!repository/storcli-archive-keyring.gpg
-!repository/dists/*/Release.gpg
 .env*
 .publisher-*
