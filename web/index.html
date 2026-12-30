@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StorCLI releases | StorCLI APT</title>
+<meta name="description" content="Download classic StorCLI packages for Ubuntu LTS amd64. Filter by Ubuntu release, compare SHA-256 checksums or select a version to install through APT.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="releases.css">
+<script defer src="catalog.js"></script>
+<script defer src="releases.js"></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</svg>
+<header><div class="wrap bar">
+<a class="brand" data-guide href="https://storcli-apt.org/"><img src="logo.svg" alt="" width="36" height="36">storcli-apt</a>
+<nav aria-label="Main">
+<a id="installation" href="https://storcli-apt.org/#install">Installation</a>
+<a href="#top" aria-current="page">Releases</a>
+<a id="docs" href="https://storcli-apt.org/#docs">Doc<span class="doc-long">umentation</span><span class="doc-short">s</span></a>
+<a data-about href="https://storcli-apt.org/about.html">About Me</a>
+</nav>
+<a class="github" href="https://github.com/wb6vpm/storcli-apt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 7.5v9M18 8.5v1A5 5 0 0 1 13 14H9a3 3 0 0 0-3 3"/></svg>GitHub</a>
+</div></header>
+<main>
+<aside id="preview" hidden><div class="wrap"><strong>Private preview</strong> <span id="state"></span></div></aside>
+<section class="hero"><div class="wrap intro">
+<div>
+<div class="eyebrow">APT REPOSITORY</div>
+<h1>StorCLI <span>releases</span></h1>
+<p>Download a standalone <code>.deb</code> or select a version to install through APT and receive updates.</p>
+</div>
+<div class="filter">
+<label for="system">Ubuntu release</label>
+<select id="system" disabled aria-controls="versionsList"></select>
+<p id="available" aria-live="polite">Loading the package list...</p>
+</div>
+</div></section>
+<div class="wrap">
+<section id="versions" aria-label="Available packages">
+<div class="release-tools">
+<label><input type="checkbox" id="showHashes" aria-controls="versionsList" disabled>Show full SHA-256 checksums</label>
+<div id="latest" hidden>
+<a id="latestDownload" class="primary"><svg aria-hidden="true"><use href="#download"/></svg>Download latest .deb</a>
+<button id="latestUrl" type="button"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy latest URL</span></button>
+</div>
+</div>
+<div class="table">
+<table class="releases">
+<caption class="sr">Classic StorCLI 007.x for Ubuntu LTS amd64</caption>
+<thead><tr>
+<th scope="col">Package version</th><th scope="col">Phase</th><th scope="col">Released</th>
+<th scope="col">Download SHA-256</th><th scope="col">Broadcom SHA-256</th>
+<th scope="col"><span class="sr">Actions</span></th>
+</tr></thead>
+<tbody id="versionsList"><tr><td colspan="6">The release list is unavailable. Enable JavaScript or reload this page.</td></tr></tbody>
+</table>
+</div>
+</section>
+<section class="notes" aria-labelledby="verify">
+<h2 id="verify">Verify your download</h2>
+<p>Run <code>sha256sum</code> followed by the filename and compare the result with the <strong>Download SHA-256</strong>. Click a checksum to copy all 64 characters.</p>
+<p>The <strong>Broadcom SHA-256</strong> is for the original <code>_all.deb</code> in Broadcom's ZIP. We verify its signature and repackage the same executable for Ubuntu amd64. The two packages have different checksums.</p>
+<p>Ubuntu compatibility covers installation and the StorCLI version check. See <a href="https://www.broadcom.com/support/download-search">Broadcom's release notes</a> for controller and firmware support.</p>
+</section>
+</div>
+</main>
+<footer><div class="wrap site-footer">
+<div class="foot-row">
+<a class="brand" data-guide href="https://storcli-apt.org/"><img src="logo.svg" width="26" height="26" alt="">storcli-apt</a>
+<a data-about href="https://storcli-apt.org/about.html">About Me</a>
+<a id="warranty" href="https://storcli-apt.org/about.html#warranty">No warranty</a>
+<a class="coffee-link" href="https://buymeacoffee.com/wb6vpmc" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h14v5a7 7 0 0 1-14 0zM17 9h1.5a3.5 3.5 0 0 1 0 7H16M3 21h15M7 2c-2 1 2 2 0 3M12 2c-2 1 2 2 0 3"/></svg>Buy Me a Coffee</a>
+</div>
+<p>Independent project. No affiliation with Broadcom or Canonical.</p>
+</div></footer>
+<div id="notice" role="status" aria-live="polite"></div>
+</body></html>

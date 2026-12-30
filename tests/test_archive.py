@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -12,6 +13,10 @@ from export import ORIGIN, check_tested, export, render_installer, restore
 
 
 class ArchiveTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('node'), 'Install Node.js to run release browser tests')
+    def test_repository_page(self):
+        subprocess.run(['node', ROOT/'tests/releases.js'], check=True, cwd=ROOT)
+
     def test_installer(self):
         installer = ROOT/'scripts/install.sh'
         subprocess.run(['bash','-n',installer],check=True)
@@ -85,7 +90,8 @@ class ArchiveTests(unittest.TestCase):
         self.assertIn('Content-Disposition: attachment', pool)
         self.assertEqual([h for h in pool if h.startswith('Cache-Control:')],
                          ['Cache-Control: public, max-age=31536000, immutable, no-transform'])
-        for path in ('/install.sh', '/dists/jammy/InRelease', '/releases.json', '/'+archive.KEY):
+        for path in ('/', '/index.html', '/catalog.js', '/releases.js', '/releases.css',
+                     '/install.sh', '/dists/jammy/InRelease', '/releases.json', '/'+archive.KEY):
             self.assertIn('Cache-Control: no-cache, must-revalidate, no-transform',
                           matching_headers(path))
 
@@ -164,6 +170,24 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(archive.verify(public,fp,deployed=True),rows)
         self.assertEqual((public/'install.sh').read_bytes(),render_installer(ORIGIN,public/archive.KEY))
         latest, older = rows
+        for asset in archive.PAGE_ASSETS:
+            self.assertEqual((public/asset).read_bytes(), (ROOT/'web'/asset).read_bytes())
+        catalog = (public/'catalog.js').read_text()
+        page = json.loads(catalog.removeprefix('window.repository = ').removesuffix(';\n'))
+        self.assertFalse(page['preview'] or page['previewPackages'])
+        self.assertEqual(page['origin'], ORIGIN)
+        self.assertEqual(page['guide'], 'https://storcli-apt.org/')
+        self.assertEqual(page['systems'], archive.SYSTEMS)
+        sources = {r['version']:r for r in records}
+        self.assertEqual(len(page['rows']), len(rows))
+        for entry, signed in zip(page['rows'], rows):
+            self.assertEqual(entry.pop('vendor_deb_sha256'),
+                             sources[signed['upstream']]['vendor_deb_sha256'])
+            self.assertEqual(entry, {k:signed[k] for k in ('version','upstream','suites','sha256','date','phase')})
+        bad = dict(sources)
+        bad[latest['upstream']] = dict(bad[latest['upstream']], vendor_deb_sha256=latest['sha256'])
+        with self.assertRaisesRegex(ValueError, 'Broadcom'):
+            archive.release_files(rows, bad, ORIGIN)
         routes = public/'_redirects'
         actual = routes.read_text().splitlines()
         # Only Jammy has the newer release. Other suites must have no aliases.
@@ -186,8 +210,19 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Unexpected file'):
             archive.verify(public,fp)
         self.assertEqual(restore(checkout,root/'restored',records,fp),rows)
-        self.assertFalse((root/'restored/_redirects').exists())
+        for name in archive.HOST_FILES:
+            self.assertFalse((root/'restored'/name).exists())
         self.assertEqual(archive.verify(root/'restored',fp),rows)
+        # A pre-homepage checkout can be upgraded on the next export.
+        for name in archive.HOST_FILES - archive.OLD_HOST_FILES:
+            (public/name).unlink()
+        (public/'_headers').write_bytes(archive.OLD_HEADERS)
+        run('add','-A','public')
+        run('commit','-qm','Simulate pre-0.6 snapshot')
+        self.assertEqual(deploy(repo),rows)
+        self.assertEqual((public/'catalog.js').read_text(), catalog)
+        run('add','-A','public')
+        run('commit','-qm','Upgrade to repository homepage')
         with self.assertRaisesRegex(ValueError,'already exists'):
             restore(checkout,root/'restored',records,fp)
         (public/'stray.txt').write_text('unexpected')

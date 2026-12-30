@@ -103,7 +103,12 @@ def export(repo, destination, records, fingerprint, origin, *, deployment=False)
         (output/'_headers').write_bytes(archive.HOST_HEADERS)
         (output/'_redirects').write_bytes(archive.download_redirects(rows))
         (output/'404.html').write_text('<!doctype html><title>404</title>File unavailable.\n')
+        page = archive.release_files(rows, {item['version']: item for item in records}, origin)
+        for name, body in page.items():
+            (output/name).write_bytes(body)
         require(archive.verify(output, fingerprint, deployed=True) == rows, 'Invalid deployment tree')
+        require(all((output/name).read_bytes() == body for name, body in page.items()),
+                'Repository page changed during export')
         if destination.exists():
             destination.rename(Path(work)/'previous')
         try:

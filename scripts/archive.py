@@ -11,19 +11,29 @@ import subprocess
 import tempfile
 
 SIGN_TOOL = "gpg"
-SUITES = ("bionic", "focal", "jammy", "noble", "resolute")
+SYSTEMS = {"18.04": "bionic", "20.04": "focal", "22.04": "jammy",
+           "24.04": "noble", "26.04": "resolute"}
+SUITES = tuple(SYSTEMS.values())
 KEY = "storcli-archive-keyring.gpg"
 CATALOG = "releases.json"
-HOST_FILES = frozenset(("install.sh", "_headers", "_redirects", "404.html"))
+PAGE_ASSETS = ("index.html", "releases.css", "releases.js", "logo.svg")
+OLD_HOST_FILES = frozenset(("install.sh", "_headers", "_redirects", "404.html"))
+HOST_FILES = OLD_HOST_FILES.union(PAGE_ASSETS, ("catalog.js",))
 MAX_REDIRECTS = 2000
 # Pages combines headers from matching patterns, so keep cache rules disjoint.
-HOST_HEADERS = (
+OLD_HEADERS = (
     "/*\n  X-Content-Type-Options: nosniff\n"
     + "".join(f"/{path}\n  Cache-Control: no-cache, must-revalidate, no-transform\n"
               for path in ("dists/*", KEY, CATALOG, CATALOG + ".asc", "install.sh", "404.html"))
     + "/pool/*\n  Cache-Control: public, max-age=31536000, immutable, no-transform\n"
     "  Content-Disposition: attachment\n"
 ).encode("ascii")
+HOST_HEADERS = OLD_HEADERS.replace(
+    b"/*\n", b"/*\n  Referrer-Policy: no-referrer\n"
+    b"  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "
+    b"img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\n", 1
+) + "".join(f"/{path}\n  Cache-Control: no-cache, must-revalidate, no-transform\n"
+            for path in ("", *PAGE_ASSETS, "catalog.js")).encode("ascii")
 POOL = "pool/main/s/storcli"
 INDEX = "main/binary-amd64"
 FIELDS = {"version", "upstream", "phase", "suites", "file", "sha256", "size", "date", "source_sha256"}
@@ -91,6 +101,31 @@ def download_redirects(rows):
                 rules.append(f"{path}{suffix} /{row['file']} 302\n")
         require(len(rules) <= MAX_REDIRECTS, "Exceeded the 2000 static redirect limit")
     return "".join(rules).encode("ascii")
+
+
+def release_files(rows, items, origin):
+    """Render the host root from verified APT rows and reviewed original .deb digests."""
+    web = Path(__file__).resolve().parents[1] / "web"
+    files = {}
+    for name in PAGE_ASSETS:
+        path = web / name
+        require(path.is_file() and path.resolve() == path, f"Unsafe release page asset: {name}")
+        files[name] = path.read_bytes()
+    published = []
+    for row in validate(rows):
+        item = items.get(row["upstream"])
+        require(item and item["sha256"] == row["source_sha256"], "Release source mismatch")
+        vendor = item.get("vendor_deb_sha256")
+        require(isinstance(vendor, str) and re.fullmatch("[0-9a-f]{64}", vendor)
+                and vendor not in (row["sha256"], row["source_sha256"]),
+                "Missing or invalid original Broadcom .deb SHA-256")
+        published.append(dict(version=row["version"], upstream=row["upstream"], phase=row["phase"],
+                              date=row["date"], suites=row["suites"], sha256=row["sha256"],
+                              vendor_deb_sha256=vendor))
+    data = dict(rows=published, systems=SYSTEMS, origin=origin, guide="https://storcli-apt.org/",
+                preview=False, previewPackages=False)
+    files["catalog.js"] = b"window.repository = " + serialize(data).rstrip() + b";\n"
+    return files
 
 
 def record(repo, row):
@@ -182,8 +217,13 @@ def verify(repo: Path, fingerprint: str, *, deployed=False):
         rows = catalog(repo, check)
         expected = {repo / KEY, repo / CATALOG, repo / (CATALOG + ".asc")}
         if deployed:
-            expected.update(repo / name for name in HOST_FILES)
-            for name, content in (("_redirects", download_redirects(rows)), ("_headers", HOST_HEADERS)):
+            # A complete pre-0.6 export can still be restored or upgraded. Never
+            # require old snapshots to contain the current publisher's templates.
+            headers = repo / "_headers"
+            legacy = headers.is_file() and headers.read_bytes() == OLD_HEADERS
+            expected.update(repo / name for name in (OLD_HOST_FILES if legacy else HOST_FILES))
+            for name, content in (("_redirects", download_redirects(rows)),
+                                  ("_headers", OLD_HEADERS if legacy else HOST_HEADERS)):
                 path = repo / name
                 require(path.is_file() and path.read_bytes() == content, f"Invalid deployment {name}")
         expected.update(repo / r["file"] for r in rows)

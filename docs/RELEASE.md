@@ -7,7 +7,7 @@ Use clean, up-to-date checkouts in adjacent directories on a trusted amd64 machi
 | Checkout | Contents and destination |
 | --- | --- |
 | `wb6vpm/storcli-apt` | Publisher source, tests and reviewed catalog intended for public access. Keep binaries out of Git. The ignored `repository/` holds local staging and `dist/` holds optional local exports. |
-| `wb6vpm/storcli-apt-repo` | Private deployment history. Only `public/` goes to https://repo.storcli-apt.org, including the signed archive, public key and rendered installer. |
+| `wb6vpm/storcli-apt-repo` | Private deployment history. Only `public/` goes to https://repo.storcli-apt.org, including the release browser, signed archive, public key and rendered installer. |
 | `wb6vpm/storcli-apt-website` | Private guide source and release snapshot. Its own `dist/` goes to https://storcli-apt.org. |
 
 Pass the deployment checkout root containing the tracked `.storcli-apt-repo` marker to `--restore` and `--deployment`. Keep the marker outside `public/`.
@@ -79,15 +79,19 @@ After review, commit the staged deployment in `storcli-apt-repo` and push it sep
 
 Check the signing fingerprint and key digest through an independent channel. Test the HTTPS installation on a clean Ubuntu client. On an existing test client, run `apt update`, `apt-cache policy storcli` and `apt-cache madison storcli`. Verify the installed program version and a subsequent upgrade before promoting the guide.
 
-## Check standalone downloads
+## Check the release browser and standalone downloads
 
-Each export derives `public/_redirects` from signed releases and verifies it before a guide import or restore. Each eligible suite gets a rolling `/downloads/SUITE/latest/` and fixed `/downloads/SUITE/VERSION/` path, with and without a trailing slash. Both redirect directly to a package under `/pool/`. Use the exact version in the guide so the checksum continues to match after a new release.
+The package host serves the release browser at `/`. Export copies the reviewed templates in `web/` and builds `catalog.js` from the verified signed rows and the corresponding Broadcom package digests in `catalog.json`. A tested build stays off the public page until it appears in the signed feed. The HTML, scripts and styles are hosting files. The detached signature on `releases.json` covers the archive catalog, not the page assets.
+
+Check the homepage on the repository host and filter by Ubuntu release. Confirm every exact link and download hash against the matching suite index. Check the original Broadcom digest separately. Follow a package back to the guide after refreshing its snapshot and confirm the selected OS and version.
+
+Each export derives `public/_redirects` from signed releases and verifies it before a guide import or restore. Each eligible suite gets a rolling `/downloads/SUITE/latest/` and fixed `/downloads/SUITE/VERSION/` path, with and without a trailing slash. Both redirect directly to a package under `/pool/`. Use the exact version on the release page so the checksum continues to match after a new release.
 
 Check a rolling path and an exact path with `curl -sSIL`. Verify the target filename, attachment header and downloaded SHA-256 against the matching signed release entry. Unsupported combinations must return 404. Cloudflare Pages accepts 2,000 static rules. Export stops at the limit rather than dropping entries.
 
 ## Refresh the guide
 
-From `storcli-apt`, use the same shell, reviewed publisher revision and deployed `public/` snapshot. The website importer runs the trusted publisher verifier. Confirm both installers are byte-identical.
+From `storcli-apt`, use the same shell, reviewed publisher revision and deployed `public/` snapshot. The website importer runs the trusted publisher verifier. It compares the deployed homepage assets and catalog with the reviewed export, and checks that both installers are byte-identical.
 
 ~~~bash
 cd ../storcli-apt-website
@@ -99,7 +103,7 @@ python3 -m unittest discover -s tests -v
 git status --short
 ~~~
 
-Review the source ZIP and release list, then commit and push the website snapshot separately. Verify the hosted installer matches the digest shown on the guide. If the installer changes, update the guide immediately after the package host. Stale commands fail verification until users reload. Package-only updates leave the installer unchanged.
+Review the source ZIP and installer version picker, then commit and push the website snapshot separately. Verify the hosted installer matches the digest shown on the guide. If the installer changes, update the guide immediately after the package host. Stale commands fail verification until users reload. Package-only updates leave the installer unchanged.
 
 ## Recovery
 

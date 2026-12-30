@@ -1,0 +1,142 @@
+'use strict';
+// Run the repository's actual event handlers with local fixtures and no external dependencies.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const asset = name => fs.readFileSync(path.join(__dirname, '..', 'web', name), 'utf8');
+const html = asset('index.html');
+const script = new vm.Script(asset('releases.js'), {filename: 'web/releases.js'});
+const origin = 'https://repo.storcli-apt.org';
+const guide = 'https://storcli-apt.org/';
+const systems = {'18.04':'bionic', '20.04':'focal', '22.04':'jammy', '24.04':'noble', '26.04':'resolute'};
+const old = {upstream:'007.3603.0000.0000', version:'007.3603.0000.0000-1', phase:37,
+  date:'2025-10-30', suites:['bionic','jammy'], sha256:'a'.repeat(64), vendor_deb_sha256:'1'.repeat(64)};
+const newer = {upstream:'007.3909.0000', version:'007.3909.0000-2', phase:40,
+  date:'2026-10-30', suites:['jammy','noble'], sha256:'b'.repeat(64), vendor_deb_sha256:'2'.repeat(64)};
+const revised = {...newer, version:'007.3909.0000-10', suites:['noble'], sha256:'c'.repeat(64)};
+const catalog = {origin, guide, systems, rows:[old, newer, revised], preview:false, previewPackages:false};
+const filename = row => 'storcli_' + row.version + '_amd64.deb';
+
+class Element {
+  constructor(text = '', value = '') {
+    this.children = [];
+    this.textContent = text;
+    this.value = value;
+    this.dataset = {};
+    this.checked = false;
+    this.classes = new Set();
+    this.classList = {toggle:(name, on) => on ? this.classes.add(name) : this.classes.delete(name)};
+  }
+  append(node) { this.children.push(node); return node; }
+  add(option) { this.append(option); }
+  replaceChildren() { this.children = []; }
+  insertRow() { return this.append(new Element()); }
+  insertCell() { return this.append(new Element()); }
+  querySelector() { return this.children[0]; }
+  setAttribute(key, value) { this[key] = value; }
+  removeAttribute(key) { delete this[key]; }
+  change(value) { this.value = value; this.onchange(); }
+  get text() { return this.textContent + this.children.map(child => child.text).join(''); }
+}
+
+function page(data, search = '') {
+  const dom = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m => [m[1], new Element()]));
+  dom.latestUrl.append(new Element());
+  const create = () => new Element();
+  const document = {getElementById:id => dom[id], createElement:create, createElementNS:create,
+    querySelectorAll:selector => [...html.matchAll(/<a\b[^>]*>/g)]
+      .filter(m => m[0].includes(selector.slice(1, -1))).map(create)};
+  const location = new URL((data?.preview ? 'https://preview.example/repo/' : origin + '/') + search);
+  const history = {replaceState:(_, __, href) => { location.href = href; }};
+  const copied = [];
+  const navigator = {clipboard:{writeText:text => copied.push(text)}};
+  script.runInNewContext({document, location, history, navigator, URL, URLSearchParams, Option:Element,
+    window:{repository:data}, setTimeout:() => 0, clearTimeout:() => {}});
+  return {...dom, location, copied};
+}
+
+async function assertCopy(ui, button, text) {
+  ui.copied.length = 0;
+  await button.onclick();
+  assert.deepEqual(ui.copied, [text]);
+}
+
+async function check(ui, suite, expected) {
+  const rows = ui.versionsList.children;
+  const query = suite ? '?suite=' + suite : '';
+  assert.equal(ui.installation.href, guide + query + '#install');
+  assert.equal(ui.latest.hidden, !suite || !expected.length);
+  if (!ui.latest.hidden) {
+    const latest = origin + '/downloads/' + suite + '/latest/';
+    assert.equal(ui.latestDownload.href, latest);
+    assert.equal(ui.latestDownload.download, filename(expected[0]));
+    await assertCopy(ui, ui.latestUrl, latest);
+  } else {
+    assert(!ui.latestDownload.href && !ui.latestDownload.download && !ui.latestUrl.onclick);
+  }
+  assert.equal(ui.showHashes.disabled, !expected.length);
+  if (!expected.length) {
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].children[0].colSpan, 6);
+    assert.match(rows[0].text, /No compatible packages/);
+    return;
+  }
+  assert.equal(rows.length, expected.length);
+  for (const [index, row] of expected.entries()) {
+    const [version, phase, date, downloadHash, originalHash, actions] = rows[index].children;
+    const [select, download] = actions.children[0].children;
+    assert.equal(version.textContent, row.version);
+    assert.equal(phase.text, 'P' + row.phase);
+    assert.equal(date.children[0].dateTime, row.date);
+    const target = new URL(guide + query + '#install');
+    target.searchParams.set('version', row.version);
+    assert.equal(select.href, target.href);
+    assert.equal(download.download, filename(row));
+    assert.equal(download.href, origin + (suite ? '/downloads/' + suite + '/' + row.version + '/' :
+      '/pool/main/s/storcli/' + filename(row)));
+    for (const [cell, file, digest] of [[downloadHash, filename(row), row.sha256],
+      [originalHash, 'storcli_' + row.upstream + '_all.deb', row.vendor_deb_sha256]]) {
+      assert(cell.text.includes(file) && cell.text.includes(digest));
+      await assertCopy(ui, cell.children[0], digest);
+    }
+  }
+}
+
+async function test() {
+  const ui = page(catalog);
+  assert(ui.preview.hidden);
+  await check(ui, null, [revised, newer, old]);
+  assert.match(ui.versionsList.children[0].children[0].text, /Ubuntu 24\.04/);
+  ui.showHashes.checked = true;
+  ui.showHashes.onchange();
+  assert(ui.versionsList.classes.has('expanded-hashes'));
+  for (const [os, rows] of [['24.04', [revised, newer]], ['22.04', [newer, old]],
+    ['18.04', [old]], ['20.04', []], ['26.04', []], ['auto', [revised, newer, old]]]) {
+    ui.system.change(os);
+    const suite = systems[os] || null;
+    assert.equal(ui.location.searchParams.get('suite'), suite);
+    await check(ui, suite, rows);
+  }
+  await check(page(catalog, '?suite=jammy'), 'jammy', [newer, old]);
+  for (const query of ['?suite=unknown', '?suite=', '?suite=jammy&suite=noble'])
+    await check(page(catalog, query), null, []);
+  for (const attached of [false, true]) {
+    const preview = page({...catalog, preview:true, previewPackages:attached, guide:'../'}, '?suite=jammy');
+    assert(!preview.preview.hidden);
+    assert.equal(preview.latest.hidden, !attached);
+    const [select, download] = preview.versionsList.children[0].children[5].children[0].children;
+    assert.equal(select.href, 'https://preview.example/?suite=jammy&version=' + newer.version + '#install');
+    if (attached) {
+      const local = '../preview-packages/' + filename(newer);
+      assert.equal(download.href, local);
+      assert.equal(preview.latestDownload.href, local);
+      await assertCopy(preview, preview.latestUrl, origin + '/downloads/jammy/latest/');
+    } else {
+      assert(download.disabled && !download.href && !preview.latestDownload.href);
+    }
+  }
+}
+
+test().catch(error => { console.error(error); process.exitCode = 1; });
